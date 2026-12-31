@@ -13,6 +13,7 @@ pnpm env:init
 pnpm services:up
 pnpm --filter @interview360/db migrate:deploy
 pnpm build
+pnpm --filter @interview360/db seed
 ```
 
 | Service | Address |

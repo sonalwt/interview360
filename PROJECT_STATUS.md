@@ -4,9 +4,11 @@ Integration states: **Verified** (tested against the real service), **Built, not
 
 ## Completed
 - Phase 1, foundation: workspace, local services, database schema and first migration, validated configuration, CI definition
+- Shared contracts: experience rules, interview setup and profile validation
+- Seed catalogue: 38 industries, 48 roles, 158 skills, seniority-based competency weights, 16 starter questions
 
 ## Remaining
-- Phase 1: shared API contracts, design system, seed data
+- Phase 1: design system
 - Phases 2-9
 
 ## Architecture decisions
@@ -30,11 +32,11 @@ Integration states: **Verified** (tested against the real service), **Built, not
 - Browser speech quality in Hindi and Marathi is unconfirmed.
 
 ## Test results
-- Configuration: 9 unit tests pass.
+- Configuration: 9 unit tests pass. Contracts: 23 unit tests pass.
 - Database: constraint, ledger and single-subscription rules checked manually against PostgreSQL 18. Automated tests are still to be added.
 
 ## Deployment
 Not deployed. Hosting is undecided.
 
 ## Next
-Shared contracts, seed data, then authentication and onboarding.
+Authentication, catalogue and profile API, then the design system and onboarding.
