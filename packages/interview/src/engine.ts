@@ -1,3 +1,4 @@
+import { mayAssumeEmployment } from '@interview360/contracts';
 import { type CompetencyTarget, type CurrentQuestion, type InterviewPlan, type InterviewSetup, type InterviewState, type Move, type Step, steps, type TurnReply } from './types.js';
 
 const MAX_FOLLOW_UPS = 2;
@@ -22,6 +23,14 @@ export function allocateTopics(competencies: readonly CompetencyTarget[], count:
   }
   return chosen;
 }
+
+/** The separate parts of the interview. A multi-round interview changes focus as it moves through them. */
+export function roundTypes(setup: InterviewSetup): InterviewSetup['type'][] {
+  if (setup.type !== 'MULTI_ROUND') return [setup.type];
+  const employed = mayAssumeEmployment({ months: setup.experienceMonths, level: setup.experienceLevel });
+  return ['HR', 'TECHNICAL', employed ? 'MANAGERIAL' : 'SITUATIONAL'];
+}
+export const roundOf = (topic: number, topics: number, rounds: number) => Math.min(rounds - 1, Math.max(0, Math.floor((topic * rounds) / topics)));
 
 export function startingStep(setup: InterviewSetup): Step {
   if (setup.difficulty !== 'ADAPTIVE') return setup.difficulty;

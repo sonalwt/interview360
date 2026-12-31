@@ -1,3 +1,4 @@
+import type { ModelProvider } from '@interview360/ai';
 import type { AppConfig } from '@interview360/config';
 import { createPrismaClient, type PrismaClient } from '@interview360/db';
 import { type DynamicModule, Inject, Injectable, Module, type OnApplicationShutdown } from '@nestjs/common';
@@ -7,6 +8,7 @@ import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import { toNodeHandler } from 'better-auth/node';
 import helmet from 'helmet';
 import { Redis } from 'ioredis';
+import { AiService, createProviders } from './ai/ai.service.js';
 import { type Auth, createAuth } from './auth.js';
 import { CatalogAdminController, CatalogController } from './catalog/catalog.controller.js';
 import { CatalogService } from './catalog/catalog.service.js';
@@ -15,9 +17,11 @@ import { ErrorFilter, requestContext, requireTrustedOrigin } from './common/http
 import { RateLimiter } from './common/rate-limiter.js';
 import { HealthController } from './health/health.controller.js';
 import { PublicController } from './health/public.controller.js';
+import { InterviewController, TemplateController } from './interview/interview.controller.js';
+import { InterviewService } from './interview/interview.service.js';
 import { createMailer, type SendMail } from './mailer.js';
 import { ProfileController } from './profile/profile.controller.js';
-import { AUTH, CONFIG, DB, LIMITER, REDIS } from './tokens.js';
+import { AUTH, CONFIG, DB, LIMITER, MODEL_PROVIDERS, REDIS } from './tokens.js';
 
 @Injectable()
 class Connections implements OnApplicationShutdown {
@@ -30,31 +34,34 @@ class Connections implements OnApplicationShutdown {
 
 @Module({})
 class AppModule {
-  static create(config: AppConfig, sendMail: SendMail): DynamicModule {
+  static create(config: AppConfig, sendMail: SendMail, models: ModelProvider[]): DynamicModule {
     const db = createPrismaClient(config.DATABASE_URL);
     const redis = new Redis(config.REDIS_URL, { maxRetriesPerRequest: 2, connectTimeout: 5_000, commandTimeout: 3_000 });
     redis.on('error', (error: Error) => console.error(`Redis: ${error.message}`));
     const limiter = new RateLimiter(redis);
     return {
       module: AppModule,
-      controllers: [HealthController, PublicController, ProfileController, CatalogController, CatalogAdminController],
+      controllers: [HealthController, PublicController, ProfileController, CatalogController, CatalogAdminController, InterviewController, TemplateController],
       providers: [
         { provide: CONFIG, useValue: config },
         { provide: DB, useValue: db },
         { provide: REDIS, useValue: redis },
         { provide: LIMITER, useValue: limiter },
+        { provide: MODEL_PROVIDERS, useValue: models },
         { provide: AUTH, useValue: createAuth(config, db, limiter, sendMail) },
         { provide: APP_GUARD, useClass: AccessGuard },
         { provide: APP_FILTER, useClass: ErrorFilter },
         CatalogService,
+        AiService,
+        InterviewService,
         Connections,
       ],
     };
   }
 }
 
-export async function createApp(config: AppConfig, sendMail: SendMail = createMailer(config)) {
-  const app = await NestFactory.create<NestExpressApplication>(AppModule.create(config, sendMail), {
+export async function createApp(config: AppConfig, sendMail: SendMail = createMailer(config), models: ModelProvider[] = createProviders(config)) {
+  const app = await NestFactory.create<NestExpressApplication>(AppModule.create(config, sendMail, models), {
     bodyParser: false,
     logger: config.NODE_ENV === 'test' ? ['error', 'fatal'] : ['log', 'warn', 'error', 'fatal'],
   });

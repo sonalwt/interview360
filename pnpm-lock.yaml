@@ -33,6 +33,9 @@ importers:
 
   apps/api:
     dependencies:
+      '@interview360/ai':
+        specifier: workspace:*
+        version: link:../../packages/ai
       '@interview360/config':
         specifier: workspace:*
         version: link:../../packages/config
@@ -42,6 +45,9 @@ importers:
       '@interview360/db':
         specifier: workspace:*
         version: link:../../packages/db
+      '@interview360/interview':
+        specifier: workspace:*
+        version: link:../../packages/interview
       '@nestjs/common':
         specifier: 12.8.0
         version: 12.8.0(reflect-metadata@0.2.2)(rxjs@7.8.2)

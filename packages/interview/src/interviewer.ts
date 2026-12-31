@@ -1,6 +1,6 @@
 import { type Generated, ModelError, type ModelRunner, UNTRUSTED_RULE, untrusted } from '@interview360/ai';
 import { expectsLeadership, mayAssumeEmployment } from '@interview360/contracts';
-import { advance, allocateTopics, allowedMoves, begin, topicCount, type Turn } from './engine.js';
+import { advance, allocateTopics, allowedMoves, begin, roundOf, roundTypes, topicCount, type Turn } from './engine.js';
 import { repeats, unsuitable } from './guards.js';
 import { type InterviewPlan, type InterviewSetup, type InterviewState, PlanReply, TurnReply } from './types.js';
 
@@ -27,9 +27,11 @@ function experienceBrief(setup: InterviewSetup): string {
   return `${tenure} Probe their own contribution, decisions, practical depth and measurable results.`;
 }
 
+const label = (type: string) => type.toLowerCase().replaceAll('_', ' ');
+
 const systemPrompt = (setup: InterviewSetup) =>
   [
-    `You are an experienced interviewer holding a ${setup.type.toLowerCase().replace('_', ' ')} interview for the role named in the data. Your manner is ${styles[setup.style]}.`,
+    `You are an experienced interviewer holding a ${label(setup.type)} interview for the role named in the data. Your manner is ${styles[setup.style]}.`,
     `Speak ${languages[setup.language]}. The candidate may mix languages. Never judge language, accent or fluency unless a language competency is listed.`,
     experienceBrief(setup),
     'Ask one question at a time, in at most three sentences, as a person would say it aloud. Never harass, humiliate, or ask about age, religion, caste, family, health or other personal characteristics.',
@@ -63,6 +65,8 @@ export class Interviewer {
 
   async start(setup: InterviewSetup, signal?: AbortSignal): Promise<Generated<Started>> {
     const targets = allocateTopics(setup.competencies, topicCount(setup.durationMinutes));
+    const rounds = roundTypes(setup);
+    const round = (index: number) => (rounds.length > 1 ? ` [${label(rounds[roundOf(index, targets.length, rounds.length)]!)} round]` : '');
     const result = await this.runner.generate({
       task: 'interview.plan',
       system: systemPrompt(setup),
@@ -71,7 +75,7 @@ export class Interviewer {
         content: [
           briefing(setup),
           `Plan a ${setup.durationMinutes}-minute interview with ${setup.difficulty.toLowerCase()} difficulty.`,
-          `Write exactly ${targets.length} topics in this order, using these competency ids:\n${targets.map((t, i) => `${i + 1}. ${t.slug}: ${t.name}. ${t.description}`).join('\n')}`,
+          `Write exactly ${targets.length} topics in this order, using these competency ids:\n${targets.map((t, i) => `${i + 1}. ${t.slug}: ${t.name}. ${t.description}${round(i)}`).join('\n')}`,
           'Each question must be specific to this role and to the candidate\'s level, and must differ clearly from the others. When a resume is present, use real projects from it and never invent details.',
           'The introduction greets the candidate, says you are an AI interviewer, and explains the format in two or three sentences. The opening question invites them to introduce themselves. The closing thanks them and says their feedback report comes next, without any judgement.',
         ].join('\n\n'),
@@ -79,8 +83,8 @@ export class Interviewer {
       schema: PlanReply,
       check: (plan) => checkPlan(plan, setup, targets.map((t) => t.slug)),
       effort: 'medium',
-      timeoutMs: 45_000,
-      deadlineMs: 90_000,
+      timeoutMs: 40_000,
+      deadlineMs: 80_000,
       ...(signal ? { signal } : {}),
       context: { setup, targets },
     });
@@ -96,6 +100,9 @@ export class Interviewer {
     if (moves.length === 0) throw new Error('The interview has already ended');
     const next = plan.topics[state.topic + 1];
     const practice = setup.operatingMode === 'PRACTICE';
+    const rounds = roundTypes(setup);
+    const roundAt = (topic: number) => roundOf(topic, plan.topics.length, rounds.length);
+    const newRound = roundAt(state.topic + 1) !== roundAt(state.topic) ? rounds[roundAt(state.topic + 1)]! : null;
 
     const reply = await this.runner
       .generate({
@@ -112,7 +119,7 @@ export class Interviewer {
             `Target difficulty for the next question: ${state.step.toLowerCase()}.`,
             `Allowed moves: ${moves.join(', ')}.`,
             'FOLLOW_UP: pick one specific thing the candidate said and probe it: reasoning, their own part, evidence, alternatives, or what is missing. Prefer this when the answer is vague, incomplete or unusually interesting.',
-            next ? `NEXT_TOPIC: move to competency ${next.competency} (${next.focus}). Prepared question: "${next.question}". Adapt it to what the candidate has said.` : '',
+            next ? `NEXT_TOPIC: move to competency ${next.competency} (${next.focus}). Prepared question: "${next.question}". Adapt it to what the candidate has said.${newRound ? ` This begins the ${label(newRound)} round, so say that in the acknowledgement.` : ''}` : '',
             'CLARIFY: only when the candidate asks what the question means. Rephrase it without giving away the answer.',
             'CLOSE: end the interview. Leave the question empty.',
             'Scores run from 0 (none) to 4 (excellent). Judge only what was said. Set accuracy to null when nothing can be checked. The evidence must be an exact quote from the answer, or null.',

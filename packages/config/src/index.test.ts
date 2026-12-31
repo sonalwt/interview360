@@ -38,7 +38,7 @@ describe('loadConfig', () => {
     ['the simulator', { AI_PROVIDER: 'simulator' }, 'AI_PROVIDER'],
     ['the free Gemini tier', { GEMINI_TIER: 'free' }, 'GEMINI_TIER'],
     ['the default Gemini tier', { GEMINI_TIER: undefined }, 'GEMINI_TIER'],
-    ['a free Gemini key kept as a fallback', { AI_PROVIDER: 'openai', OPENAI_API_KEY: 'k', GEMINI_TIER: 'free' }, 'GEMINI_TIER'],
+    ['a free Gemini key kept as a fallback', { AI_PROVIDER: 'openai', OPENAI_API_KEY: 'k', OPENAI_MODEL: 'm', GEMINI_TIER: 'free' }, 'GEMINI_TIER'],
     ['plain http', { API_URL: 'http://api.example.test' }, 'API_URL'],
   ])('refuses %s in production', (_name, override, key) => {
     expect(() => loadConfig({ ...production, ...override })).toThrow(key);
@@ -47,6 +47,14 @@ describe('loadConfig', () => {
   it('rejects half-configured credentials', () => {
     expect(() => loadConfig({ ...base, STRIPE_SECRET_KEY: 'sk' })).toThrow('STRIPE_WEBHOOK_SECRET');
     expect(() => loadConfig({ ...base, AI_PROVIDER: 'gemini' })).toThrow('GEMINI_API_KEY');
+  });
+
+  it('checks the fallback chain', () => {
+    const gemini = { ...base, AI_PROVIDER: 'gemini', GEMINI_API_KEY: 'k', GEMINI_MODEL: 'm' };
+    expect(loadConfig({ ...gemini, AI_FALLBACKS: 'ollama, anthropic', OLLAMA_MODEL: 'm', ANTHROPIC_API_KEY: 'k' }).AI_FALLBACKS).toEqual(['ollama', 'anthropic']);
+    expect(() => loadConfig({ ...gemini, AI_FALLBACKS: 'openai' })).toThrow('OPENAI_API_KEY');
+    expect(() => loadConfig({ ...gemini, AI_FALLBACKS: 'simulator' })).toThrow('AI_FALLBACKS');
+    expect(() => loadConfig({ ...gemini, AI_FALLBACKS: 'gemini' })).toThrow('AI_FALLBACKS');
   });
 
   it('never puts secret values in error messages', () => {

@@ -8,6 +8,8 @@ const optional = z
 const secret = z.string().min(32);
 const httpUrl = z.url({ protocol: /^https?$/ });
 
+const aiProviders = ['simulator', 'gemini', 'ollama', 'anthropic', 'openai'] as const;
+
 const schema = z
   .object({
     NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
@@ -22,14 +24,21 @@ const schema = z
     SMTP_HOST: z.string().min(1),
     SMTP_PORT: z.coerce.number().int().min(1).max(65535),
     MAIL_FROM: z.string().min(3),
-    AI_PROVIDER: z.enum(['simulator', 'gemini', 'ollama', 'anthropic', 'openai']).default('simulator'),
+    AI_PROVIDER: z.enum(aiProviders).default('simulator'),
+    AI_FALLBACKS: z
+      .string()
+      .default('')
+      .transform((value) => value.split(',').map((name) => name.trim()).filter(Boolean))
+      .pipe(z.array(z.enum(aiProviders))),
     GEMINI_TIER: z.enum(['free', 'paid']).default('free'),
     GEMINI_API_KEY: optional,
     GEMINI_MODEL: optional,
     OLLAMA_URL: httpUrl.default('http://localhost:11434'),
     OLLAMA_MODEL: optional,
     ANTHROPIC_API_KEY: optional,
+    ANTHROPIC_MODEL: z.string().min(1).default('claude-opus-5-6'),
     OPENAI_API_KEY: optional,
+    OPENAI_MODEL: optional,
     RAZORPAY_KEY_ID: optional,
     RAZORPAY_KEY_SECRET: optional,
     RAZORPAY_WEBHOOK_SECRET: optional,
@@ -55,10 +64,13 @@ const schema = z
       gemini: ['GEMINI_API_KEY', 'GEMINI_MODEL'],
       ollama: ['OLLAMA_MODEL'],
       anthropic: ['ANTHROPIC_API_KEY'],
-      openai: ['OPENAI_API_KEY'],
+      openai: ['OPENAI_API_KEY', 'OPENAI_MODEL'],
     } as const;
-    for (const key of required[env.AI_PROVIDER]) {
-      if (!env[key]) fail(key, `required when AI_PROVIDER is ${env.AI_PROVIDER}`);
+    const chain = [env.AI_PROVIDER, ...env.AI_FALLBACKS];
+    if (new Set(chain).size !== chain.length) fail('AI_FALLBACKS', 'must not repeat a provider');
+    if (chain.length > 1 && chain.includes('simulator')) fail('AI_FALLBACKS', 'the simulator cannot be combined with real providers');
+    for (const provider of new Set(chain)) {
+      for (const key of required[provider]) if (!env[key]) fail(key, `required to use ${provider}`);
     }
 
     if (env.NODE_ENV !== 'production') return;

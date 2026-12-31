@@ -8,7 +8,7 @@ const MAX_PENDING_PER_USER = 20;
 const summary = { id: true, name: true, status: true } as const;
 
 /** Approved entries, plus the candidate's own entries that are still waiting for review. */
-const visibleTo = (userId: string) => ({
+export const visibleTo = (userId: string) => ({
   OR: [{ status: 'ACTIVE' as const }, { status: 'PENDING_REVIEW' as const, createdById: userId }],
 });
 

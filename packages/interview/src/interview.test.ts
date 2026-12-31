@@ -1,6 +1,6 @@
 import { ModelError, type ModelProvider, type ModelRequest, ModelRunner } from '@interview360/ai';
 import { describe, expect, it } from 'vitest';
-import { allocateTopics, allowedMoves, Interviewer, type InterviewSetup, similarity, topicCount, type TurnReply, unsuitable } from './index.js';
+import { allocateTopics, allowedMoves, roundOf, roundTypes, SimulatorProvider, designFramework, toWeights, Interviewer, type InterviewSetup, similarity, topicCount, type TurnReply, unsuitable } from './index.js';
 
 const competencies = [
   { slug: 'domain-knowledge', name: 'Domain knowledge', description: 'd', weight: 50 },
@@ -173,5 +173,56 @@ describe('interview', () => {
     const director = await ready([], { experienceLevel: 'DIRECTOR', experienceMonths: 200 });
     expect(fresher.requests[0]!.system).toContain('NO professional work experience');
     expect(director.requests[0]!.system).toContain('strategy, people, stakeholders');
+  });
+});
+
+describe('rounds', () => {
+  it('splits a multi-round interview and keeps freshers out of a managerial round', () => {
+    expect(roundTypes(setup())).toEqual(['TECHNICAL']);
+    expect(roundTypes(setup({ type: 'MULTI_ROUND' }))).toEqual(['HR', 'TECHNICAL', 'SITUATIONAL']);
+    expect(roundTypes(setup({ type: 'MULTI_ROUND', experienceLevel: 'MID', experienceMonths: 60 }))).toContain('MANAGERIAL');
+    expect(Array.from({ length: 11 }, (_, i) => roundOf(i, 11, 3))).toEqual([0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 2]);
+    expect(roundOf(-1, 11, 3)).toBe(0);
+  });
+});
+
+describe('custom role frameworks', () => {
+  it('turns importance into weights that always total 100', () => {
+    expect(toWeights([1, 1, 1])).toEqual([34, 33, 33]);
+    for (const list of [[10, 3, 7, 1], [9, 9, 9, 9, 9, 9, 9], [1, 10, 10, 10]]) {
+      const weights = toWeights(list);
+      expect(weights.reduce((a, b) => a + b)).toBe(100);
+      expect(Math.min(...weights)).toBeGreaterThan(0);
+    }
+  });
+
+  it('designs a framework with distinct competencies', async () => {
+    const { value } = await designFramework(new ModelRunner([new SimulatorProvider()]), { roleTitle: 'Drone Surveyor', industry: 'Surveying', description: null, experienceLevel: 'MID', experienceMonths: 60 });
+    expect(new Set(value.competencies.map((c) => c.name)).size).toBe(value.competencies.length);
+    expect(value.competencies.reduce((sum, c) => sum + c.weight, 0)).toBe(100);
+  });
+});
+
+describe('development simulator', () => {
+  const answers = ['I am a graduate.', 'I check it.', 'What do you mean?', 'I do not know', 'I would first read the chart, then confirm the identity of the patient, compare the label with the prescription, ask a senior nurse whenever something looks unusual, and finally write down what I gave, when I gave it, and how the patient responded afterwards.'];
+
+  it.each([
+    ['EN', 'FRESHER', 0, 60], ['HI', 'FRESHER', 0, 60], ['MR', 'FRESHER', 0, 60], ['EN', 'DIRECTOR', 200, 10],
+  ] as const)('completes a whole interview in %s for a %s', async (language, experienceLevel, experienceMonths, durationMinutes) => {
+    const config = setup({ language, experienceLevel, experienceMonths, durationMinutes, operatingMode: 'PRACTICE', type: durationMinutes === 60 ? 'MULTI_ROUND' : 'HR' });
+    const engine = new Interviewer(new ModelRunner([new SimulatorProvider()], undefined, 1));
+    const started = await engine.start(config);
+    expect(started.simulated).toBe(true);
+    let { state } = started.value;
+    let turns = 0;
+    while (state.status === 'ACTIVE' && turns < 100) {
+      const answer = answers[turns++ % answers.length]!;
+      const result = await engine.answer({ setup: config, plan: started.value.plan, state, history: [], answer, elapsedSeconds: 30 });
+      expect(result.usedPlan).toBe(false);
+      ({ state } = result);
+    }
+    expect(state.status).toBe('DONE');
+    expect(state.topic).toBe(started.value.plan.topics.length - 1);
+    expect(new Set(state.asked).size).toBe(state.asked.length);
   });
 });

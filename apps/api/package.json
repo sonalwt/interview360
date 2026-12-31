@@ -11,9 +11,11 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@interview360/ai": "workspace:*",
     "@interview360/config": "workspace:*",
     "@interview360/contracts": "workspace:*",
     "@interview360/db": "workspace:*",
+    "@interview360/interview": "workspace:*",
     "@nestjs/common": "12.8.0",
     "@nestjs/core": "12.8.0",
     "@nestjs/platform-express": "12.8.0",
