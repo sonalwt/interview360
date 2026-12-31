@@ -3,6 +3,9 @@ import { createPrismaClient, type PrismaClient } from '@interview360/db';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { Redis } from 'ioredis';
 import { randomUUID } from 'node:crypto';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import type { ModelProvider } from '@interview360/ai';
 import { afterAll, beforeAll, beforeEach, expect } from 'vitest';
 import { createApp } from '../src/app.js';
@@ -15,6 +18,7 @@ let app: NestExpressApplication;
 export let db: PrismaClient;
 export let redis: Redis;
 export let base: string;
+export const storage = mkdtempSync(join(tmpdir(), 'i360-test-'));
 export let worker: Awaited<ReturnType<typeof startWorker>>;
 let mails: Mail[] = [];
 
@@ -80,13 +84,13 @@ const sendMail = async (mail: Mail) => {
 };
 
 /** Starts the API and worker for one test file. Files run in parallel, so each needs its own Redis database. */
-export function useApi(redisDb: number, models?: ModelProvider[]) {
+export function useApi(redisDb: number, models?: ModelProvider[], env: Record<string, string> = {}) {
   beforeAll(async () => {
     const redisUrl = new URL(process.env.REDIS_URL ?? '');
     redisUrl.pathname = `/${redisDb}`;
     const config = loadConfig({
       NODE_ENV: 'test', WEB_URL: WEB, API_URL: 'http://localhost:4000', DATABASE_URL: process.env.TEST_DATABASE_URL,
-      REDIS_URL: redisUrl.href, AUTH_SECRET: 't'.repeat(64), SMTP_HOST: 'localhost', SMTP_PORT: '1025', MAIL_FROM: 'Test <t@example.test>',
+      REDIS_URL: redisUrl.href, AUTH_SECRET: 't'.repeat(64), STORAGE_DIR: storage, ...env, SMTP_HOST: 'localhost', SMTP_PORT: '1025', MAIL_FROM: 'Test <t@example.test>',
     });
     db = createPrismaClient(config.DATABASE_URL, 3);
     redis = new Redis(config.REDIS_URL);
@@ -104,6 +108,7 @@ export function useApi(redisDb: number, models?: ModelProvider[]) {
     await worker?.close();
     await app?.close();
     await redis?.flushdb();
+    rmSync(storage, { recursive: true, force: true });
     await db?.$disconnect();
     await redis?.quit();
   });

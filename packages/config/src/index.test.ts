@@ -20,6 +20,7 @@ const production = {
   GEMINI_API_KEY: 'key',
   GEMINI_MODEL: 'model',
   GEMINI_TIER: 'paid',
+  CLAMAV_HOST: 'clamav',
 };
 
 describe('loadConfig', () => {
@@ -39,6 +40,7 @@ describe('loadConfig', () => {
     ['the free Gemini tier', { GEMINI_TIER: 'free' }, 'GEMINI_TIER'],
     ['the default Gemini tier', { GEMINI_TIER: undefined }, 'GEMINI_TIER'],
     ['a free Gemini key kept as a fallback', { AI_PROVIDER: 'openai', OPENAI_API_KEY: 'k', OPENAI_MODEL: 'm', GEMINI_TIER: 'free' }, 'GEMINI_TIER'],
+    ['unscanned uploads', { CLAMAV_HOST: '' }, 'CLAMAV_HOST'],
     ['plain http', { API_URL: 'http://api.example.test' }, 'API_URL'],
   ])('refuses %s in production', (_name, override, key) => {
     expect(() => loadConfig({ ...production, ...override })).toThrow(key);

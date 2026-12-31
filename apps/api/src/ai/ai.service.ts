@@ -31,7 +31,7 @@ export class AiService {
   }
 
   /** Every attempt is logged against the person and interview it was made for. */
-  runner(userId: string, sessionId: string, promptVersion = PROMPT_VERSION): ModelRunner {
+  runner(userId: string, sessionId: string | null, promptVersion = PROMPT_VERSION): ModelRunner {
     return new ModelRunner(this.providers, ({ task, ...usage }) => {
       this.db.aiUsageLog
         .create({ data: { ...usage, capability: task, userId, sessionId, promptVersion } })

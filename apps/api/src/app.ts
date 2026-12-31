@@ -17,12 +17,15 @@ import { ErrorFilter, requestContext, requireTrustedOrigin } from './common/http
 import { RateLimiter } from './common/rate-limiter.js';
 import { HealthController } from './health/health.controller.js';
 import { PublicController } from './health/public.controller.js';
+import { JobDescriptionController, ResumeController } from './documents/document.controller.js';
+import { DocumentService } from './documents/document.service.js';
+import { FileStore } from './documents/file-store.js';
 import { InterviewController, TemplateController } from './interview/interview.controller.js';
 import { InterviewService } from './interview/interview.service.js';
 import { JobQueue } from './jobs/queue.js';
 import type { SendMail } from './mailer.js';
 import { ProfileController } from './profile/profile.controller.js';
-import { AUTH, CONFIG, DB, JOBS, LIMITER, MODEL_PROVIDERS, REDIS } from './tokens.js';
+import { AUTH, CONFIG, DB, FILES, JOBS, LIMITER, MODEL_PROVIDERS, REDIS } from './tokens.js';
 
 @Injectable()
 class Connections implements OnApplicationShutdown {
@@ -46,12 +49,13 @@ class AppModule {
     const jobs = new JobQueue(redis);
     return {
       module: AppModule,
-      controllers: [HealthController, PublicController, ProfileController, CatalogController, CatalogAdminController, InterviewController, TemplateController],
+      controllers: [HealthController, PublicController, ProfileController, CatalogController, CatalogAdminController, InterviewController, TemplateController, ResumeController, JobDescriptionController],
       providers: [
         { provide: CONFIG, useValue: config },
         { provide: DB, useValue: db },
         { provide: REDIS, useValue: redis },
         { provide: LIMITER, useValue: limiter },
+        { provide: FILES, useValue: new FileStore(config.STORAGE_DIR, config.AUTH_SECRET) },
         { provide: JOBS, useValue: jobs },
         { provide: MODEL_PROVIDERS, useValue: models },
         { provide: AUTH, useValue: createAuth(config, db, limiter, sendMail ?? jobs.mail) },
@@ -60,6 +64,7 @@ class AppModule {
         CatalogService,
         AiService,
         InterviewService,
+        DocumentService,
         Connections,
       ],
     };

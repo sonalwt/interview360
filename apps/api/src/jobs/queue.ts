@@ -1,11 +1,13 @@
 import { type JobsOptions, Queue } from 'bullmq';
 import type { Redis } from 'ioredis';
+import type { DocumentKind } from '../documents/document.processor.js';
 import type { Mail } from '../mailer.js';
 
 export const QUEUE = 'interview360';
 export interface Jobs {
   mail: Mail;
   evaluate: { sessionId: string };
+  document: { kind: DocumentKind; id: string };
   sweep: Record<string, never>;
 }
 
@@ -27,6 +29,9 @@ export class JobQueue {
   /** Asking twice for the same interview adds one job. */
   evaluate = async (sessionId: string): Promise<void> => {
     await this.add('evaluate', { sessionId }, { jobId: `evaluate-${sessionId}`, attempts: 5, backoff: { type: 'exponential', delay: 20_000 } });
+  };
+  document = async (kind: DocumentKind, id: string): Promise<void> => {
+    await this.add('document', { kind, id }, { jobId: `document-${id}`, attempts: 4, backoff: { type: 'exponential', delay: 15_000 } });
   };
   async scheduleSweep(): Promise<void> {
     await this.queue.upsertJobScheduler('sweep', { every: 5 * 60_000 }, { name: 'sweep', data: {} });

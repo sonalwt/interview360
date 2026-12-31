@@ -66,6 +66,8 @@ describe('access control', () => {
       ['GET', '/v1/interviews/options'], ['GET', '/v1/interviews'], ['POST', '/v1/interviews'], ['GET', `/v1/interviews/${id}`], ['DELETE', `/v1/interviews/${id}`],
       ['POST', `/v1/interviews/${id}/start`], ['POST', `/v1/interviews/${id}/answers`], ['POST', `/v1/interviews/${id}/heartbeat`], ['POST', `/v1/interviews/${id}/end`],
       ['GET', `/v1/interviews/${id}/report`], ['POST', `/v1/interviews/${id}/evaluate`],
+      ['GET', '/v1/resumes'], ['POST', '/v1/resumes'], ['GET', `/v1/resumes/${id}`], ['PUT', `/v1/resumes/${id}`], ['DELETE', `/v1/resumes/${id}`],
+      ['GET', '/v1/job-descriptions'], ['POST', '/v1/job-descriptions'], ['POST', '/v1/job-descriptions/upload'], ['GET', `/v1/job-descriptions/${id}`], ['DELETE', `/v1/job-descriptions/${id}`],
       ['GET', '/v1/interview-templates'], ['POST', '/v1/interview-templates'], ['DELETE', `/v1/interview-templates/${id}`],
     ];
     for (const [method, path] of routes) expect((await call(path, { method })).status, `${method} ${path}`).toBe(401);

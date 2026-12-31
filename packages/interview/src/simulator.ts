@@ -171,6 +171,10 @@ const sampleSummary = {
   weaknesses: ['Sample area to work on'],
 };
 
+// Copies a "Skills: a, b" line. It does not try to understand the rest of the document.
+const skillsLine = (context: unknown) =>
+  (/^\s*(?:[\w ]* )?skills\s*:\s*(.+)$/im.exec((context as { text: string }).text)?.[1] ?? '').split(',').map((skill) => skill.trim().replace(/\.$/, '')).filter((skill) => skill.length > 0 && skill.length <= 160).slice(0, 30);
+
 /** Follows a fixed script so the product can be developed and tested offline. It never assesses anyone. */
 export class SimulatorProvider implements ModelProvider {
   readonly name = 'simulator';
@@ -184,6 +188,8 @@ export class SimulatorProvider implements ModelProvider {
       'catalog.framework': () => framework,
       'evaluation.answers': () => ({ reviews: (context as { batch: { answer: string }[] }).batch.map(({ answer }, index) => sampleReview(answer, index + 1)) }),
       'evaluation.summary': () => sampleSummary,
+      'resume.parse': () => ({ education: [], experience: [], projects: [], certifications: [], achievements: [], skills: skillsLine(context) }),
+      'job.parse': () => ({ responsibilities: [], preferredSkills: [], experience: null, requiredSkills: skillsLine(context) }),
     };
     const reply = replies[task];
     if (!reply) throw new ModelError('invalid_request', `The simulator has no script for ${task}`);

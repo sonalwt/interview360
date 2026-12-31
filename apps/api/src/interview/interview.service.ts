@@ -1,5 +1,5 @@
 import { ModelError, redact } from '@interview360/ai';
-import { AI_POLICY_VERSION, type AnswerInput, availableModes, type InterviewConfig, type InterviewMessage, type InterviewOptions, type InterviewReport, type InterviewSummary, type InterviewView } from '@interview360/contracts';
+import { type AnswerInput, availableModes, type InterviewConfig, type InterviewMessage, type InterviewOptions, type InterviewReport, type InterviewSummary, type InterviewView } from '@interview360/contracts';
 import { Prisma, type PrismaClient } from '@interview360/db';
 import { type CompetencyTarget, designFramework, Interviewer, type InterviewPlan, type InterviewSetup, type InterviewState, PROMPT_VERSION, roundOf, roundTypes } from '@interview360/interview';
 import { BadRequestException, ConflictException, ForbiddenException, HttpException, Inject, Injectable, Logger, NotFoundException, ServiceUnavailableException } from '@nestjs/common';
@@ -7,6 +7,7 @@ import type { Redis } from 'ioredis';
 import { AiService } from '../ai/ai.service.js';
 import { slugify, visibleTo } from '../catalog/catalog.service.js';
 import type { CurrentUser } from '../common/access.js';
+import { hasAiConsent } from '../common/consent.js';
 import { withLock } from '../common/lock.js';
 import type { RateLimiter } from '../common/rate-limiter.js';
 import type { JobQueue } from '../jobs/queue.js';
@@ -43,26 +44,31 @@ export class InterviewService {
   ) {}
 
   async options(userId: string): Promise<InterviewOptions> {
-    return { simulated: this.ai.simulated, provider: this.ai.names.join(', '), consented: await this.consented(userId), modes: availableModes };
+    return { simulated: this.ai.simulated, provider: this.ai.names.join(', '), consented: await hasAiConsent(this.db, userId), modes: availableModes };
   }
 
   async create(user: CurrentUser, config: InterviewConfig): Promise<InterviewView> {
     if (!availableModes.some((mode) => mode === config.mode) || config.type === 'CODING') throw new BadRequestException({ code: 'NOT_AVAILABLE', message: 'This interview format is not available yet.' });
-    if (config.resumeId || config.jobDescriptionId) throw new BadRequestException({ code: 'NOT_AVAILABLE', message: 'Interviews from documents are not available yet.' });
-    if (!(await this.consented(user.id))) throw new ForbiddenException({ code: 'CONSENT_REQUIRED', message: 'Please agree to AI processing first.' });
+    if (!(await hasAiConsent(this.db, user.id))) throw new ForbiddenException({ code: 'CONSENT_REQUIRED', message: 'Please agree to AI processing first.' });
     const visible = visibleTo(user.id);
     const role = await this.db.jobRole.findFirst({
       where: { AND: [{ id: config.jobRoleId }, visible, { specialisation: { AND: [visible, { domain: { AND: [visible, { industry: visible }] } }] } }] },
       select: { name: true, specialisation: { select: { domain: { select: { industry: { select: { name: true } } } } } } },
     });
     if (!role) throw new BadRequestException('That role is not available.');
+    const [resumes, jobs] = await Promise.all([
+      config.resumeId ? this.db.resume.count({ where: { id: config.resumeId, userId: user.id, status: 'READY', extractions: { some: { confirmedAt: { not: null } } } } }) : 1,
+      config.jobDescriptionId ? this.db.jobDescription.count({ where: { id: config.jobDescriptionId, userId: user.id, status: 'READY' } }) : 1,
+    ]);
+    if (resumes === 0) throw new BadRequestException({ code: 'NOT_CONFIRMED', message: 'Please check and confirm this resume first.' });
+    if (jobs === 0) throw new BadRequestException({ code: 'NOT_READY', message: 'This job description is not ready.' });
     const limit = await this.limiter.consume(`interview:${user.id}`, { window: 3600, max: 10 });
     if (!limit.allowed) throw new HttpException('You have started several interviews recently. Please try again later.', 429);
 
-    const { targetCompany, resumeId: _resume, jobDescriptionId: _description, ...fields } = config;
+    const { targetCompany, resumeId, jobDescriptionId, ...fields } = config;
     const { id } = await this.db.interviewSession.create({
       data: {
-        ...fields, userId: user.id, targetCompany: targetCompany || null, roleTitle: role.name,
+        ...fields, userId: user.id, targetCompany: targetCompany || null, resumeId: resumeId ?? null, jobDescriptionId: jobDescriptionId ?? null, roleTitle: role.name,
         industryName: role.specialisation.domain.industry.name, simulated: this.ai.simulated,
       },
       select: { id: true },
@@ -253,11 +259,6 @@ export class InterviewService {
     await this.jobs.evaluate(id).catch((error: unknown) => this.logger.error('Assessment could not be queued', error instanceof Error ? error.stack : undefined));
   }
 
-  private async consented(userId: string) {
-    const latest = await this.db.userConsent.findFirst({ where: { userId, type: 'AI_PROCESSING' }, orderBy: { createdAt: 'desc' }, select: { granted: true, policyVersion: true } });
-    return Boolean(latest?.granted && latest.policyVersion === AI_POLICY_VERSION);
-  }
-
   /** Adds the time since the last sign of life, in one statement so parallel requests cannot count it twice. */
   private async tick(userId: string, id: string): Promise<number> {
     const rows = await this.db.$queryRaw<{ elapsedSeconds: number }[]>`
@@ -295,14 +296,17 @@ export class InterviewService {
   private async setupFor(user: CurrentUser, session: Prisma.InterviewSessionGetPayload<object>): Promise<InterviewSetup> {
     if (!session.jobRoleId) throw new ConflictException('This role is no longer available.');
     const competencies = await this.competencies(user, session, session.jobRoleId);
-    const [skills, profile] = await Promise.all([
+    const [skills, profile, resume, job] = await Promise.all([
       this.db.jobRoleSkill.findMany({ where: { jobRoleId: session.jobRoleId }, select: { skill: { select: { name: true } } } }),
       this.db.userProfile.findUnique({ where: { userId: user.id }, select: { skills: true } }),
+      session.resumeId ? this.db.resumeExtraction.findFirst({ where: { resumeId: session.resumeId, confirmedAt: { not: null } }, orderBy: { version: 'desc' }, select: { data: true } }) : null,
+      session.jobDescriptionId ? this.db.jobDescription.findUnique({ where: { id: session.jobDescriptionId }, select: { title: true, analysis: true } }) : null,
     ]);
+    const brief = (value: unknown) => redact(JSON.stringify(value), [user.name]).slice(0, 8_000);
     const { roleTitle, targetCompany, experienceLevel, experienceMonths, type, difficulty, operatingMode, style, language, durationMinutes } = session;
     return {
       roleTitle, targetCompany, experienceLevel, experienceMonths, type, difficulty, operatingMode, style, language, durationMinutes,
-      industry: session.industryName, competencies, resumeSummary: null, jobDescriptionSummary: null,
+      industry: session.industryName, competencies, resumeSummary: resume ? brief(resume.data) : null, jobDescriptionSummary: job ? brief(job) : null,
       skills: [...new Set([...skills.map(({ skill }) => skill.name), ...(profile?.skills ?? []).map((skill) => redact(skill, [user.name]))])].slice(0, 30),
     };
   }

@@ -4,6 +4,9 @@ import { createPrismaClient } from '@interview360/db';
 import { type Job, Worker } from 'bullmq';
 import { Redis } from 'ioredis';
 import { AiService, createProviders } from './ai/ai.service.js';
+import { DocumentProcessor } from './documents/document.processor.js';
+import { FileStore } from './documents/file-store.js';
+import { clamScanner } from './documents/scanner.js';
 import { EvaluationService } from './interview/evaluation.service.js';
 import { JobQueue, type Jobs, QUEUE } from './jobs/queue.js';
 import { createMailer, type SendMail } from './mailer.js';
@@ -17,12 +20,17 @@ export async function startWorker(config: AppConfig, { sendMail = createMailer(c
   // Workers wait for new jobs with long blocking calls, which must not be cut off by a retry limit.
   const redis = new Redis(config.REDIS_URL, { maxRetriesPerRequest: null }).on('error', report);
   const queue = new JobQueue(redis);
-  const evaluations = new EvaluationService(db, new AiService(models, db));
+  const ai = new AiService(models, db);
+  const evaluations = new EvaluationService(db, ai);
+  const scanner = config.CLAMAV_HOST ? clamScanner(config.CLAMAV_HOST, config.CLAMAV_PORT) : null;
+  const documents = new DocumentProcessor(db, ai, new FileStore(config.STORAGE_DIR, config.AUTH_SECRET), scanner);
 
   const handlers: { [K in keyof Jobs]: (data: Jobs[K]) => Promise<void> } = {
     mail: sendMail,
     evaluate: ({ sessionId }) => evaluations.run(sessionId),
+    document: ({ kind, id }) => documents.run(kind, id),
     sweep: async () => {
+      for (const [kind, id] of await documents.sweep()) await queue.document(kind, id);
       for (const id of await evaluations.sweep()) await queue.evaluate(id);
     },
   };
@@ -32,7 +40,10 @@ export async function startWorker(config: AppConfig, { sendMail = createMailer(c
     if (!job) return;
     console.error(`Job ${job.name} failed on attempt ${job.attemptsMade}: ${error.message}`);
     const final = error.name === 'UnrecoverableError' || job.attemptsMade >= (job.opts.attempts ?? 1);
-    if (final && job.name === 'evaluate') evaluations.fail((job.data as Jobs['evaluate']).sessionId).catch((reason: unknown) => console.error('Could not mark the assessment as failed', reason));
+    if (!final) return;
+    const unmarked = (reason: unknown) => console.error(`Could not mark the ${job.name} job as failed`, reason);
+    if (job.name === 'evaluate') evaluations.fail((job.data as Jobs['evaluate']).sessionId).catch(unmarked);
+    if (job.name === 'document') documents.fail((job.data as Jobs['document']).kind, (job.data as Jobs['document']).id).catch(unmarked);
   });
   await worker.waitUntilReady();
   await queue.scheduleSweep();

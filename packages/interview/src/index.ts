@@ -1,3 +1,4 @@
+export * from './documents.js';
 export * from './engine.js';
 export * from './evaluation.js';
 export * from './guards.js';

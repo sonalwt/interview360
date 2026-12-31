@@ -19,6 +19,10 @@ const schema = z
     DATABASE_URL: z.url({ protocol: /^postgres(ql)?$/ }),
     REDIS_URL: z.url({ protocol: /^rediss?$/ }),
     AUTH_SECRET: secret,
+    /** Holds uploads until they are read. Shared by the API and the worker. */
+    STORAGE_DIR: z.string().min(1).default('../../.data/files'),
+    CLAMAV_HOST: optional,
+    CLAMAV_PORT: z.coerce.number().int().min(1).max(65535).default(3310),
     GOOGLE_CLIENT_ID: optional,
     GOOGLE_CLIENT_SECRET: optional,
     SMTP_HOST: z.string().min(1),
@@ -75,6 +79,7 @@ const schema = z
 
     if (env.NODE_ENV !== 'production') return;
     if (env.AI_PROVIDER === 'simulator') fail('AI_PROVIDER', 'the simulator cannot run in production');
+    if (!env.CLAMAV_HOST) fail('CLAMAV_HOST', 'uploads must be scanned for malware in production');
     // Unpaid Gemini terms allow human review of prompts and forbid personal data.
     if (env.GEMINI_API_KEY && env.GEMINI_TIER === 'free') {
       fail('GEMINI_TIER', 'the free tier cannot process real candidate data');
