@@ -1,8 +1,9 @@
 'use client';
-import { AI_POLICY_VERSION, difficulties, durations, InterviewConfig, type InterviewOptions, interviewerStyles, interviewTypes, type InterviewView, languages, mayAssumeEmployment, operatingModes } from '@interview360/contracts';
+import { AI_POLICY_VERSION, difficulties, durations, InterviewConfig, type InterviewOptions, interviewerStyles, interviewTypes, type InterviewView, type JobDescriptionView, languages, mayAssumeEmployment, operatingModes, type ResumeView } from '@interview360/contracts';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
-import { useRouter } from 'next/navigation';
+import Link from 'next/link';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { useDeferredValue, useState } from 'react';
 import { ApiError } from '@/lib/api';
 import { type Me, useClient } from '../providers';
@@ -10,7 +11,7 @@ import { Button, Field, Input, Notice, Select, Skeleton } from '../ui';
 
 interface Role { id: string; name: string; specialisation: { domain: { industry: { name: string } } } }
 interface Template { id: string; name: string; config: InterviewConfig }
-type Values = Omit<InterviewConfig, 'targetCompany'> & { targetCompany: string };
+type Values = Omit<InterviewConfig, 'targetCompany' | 'resumeId' | 'jobDescriptionId'> & { targetCompany: string };
 
 function RolePicker({ onPick }: { onPick: (role: Role) => void }) {
   const t = useTranslations('interview');
@@ -44,6 +45,9 @@ export function SetupForm({ me }: { me: Me & { profile: NonNullable<Me['profile'
     jobRoleId: profile.jobRoleId ?? '', targetCompany: '', experienceMonths, experienceLevel, mode: 'CHAT', type: 'HR', difficulty: 'ADAPTIVE',
     operatingMode: 'PRACTICE', style: 'FRIENDLY', language: profile.interviewLanguage, durationMinutes: 20,
   });
+  const wanted = useSearchParams();
+  const [resumeId, setResumeId] = useState(wanted.get('resume') ?? '');
+  const [jobId, setJobId] = useState(wanted.get('job') ?? '');
   const [roleName, setRoleName] = useState(profile.jobRole?.name ?? '');
   const [picking, setPicking] = useState(!profile.jobRoleId);
   const [agreed, setAgreed] = useState(false);
@@ -53,6 +57,8 @@ export function SetupForm({ me }: { me: Me & { profile: NonNullable<Me['profile'
 
   const options = useQuery({ queryKey: ['interview-options'], queryFn: () => api<InterviewOptions>('/v1/interviews/options'), staleTime: 0 });
   const templates = useQuery({ queryKey: ['interview-templates'], queryFn: () => api<Template[]>('/v1/interview-templates') });
+  const resumes = useQuery({ queryKey: ['resumes'], queryFn: () => api<ResumeView[]>('/v1/resumes'), select: (all) => all.filter((entry) => entry.confirmed) });
+  const jobs = useQuery({ queryKey: ['jobs'], queryFn: () => api<JobDescriptionView[]>('/v1/job-descriptions'), select: (all) => all.filter((entry) => entry.status === 'READY') });
   const save = useMutation({
     mutationFn: () => api('/v1/interview-templates', { body: { name: setupName, config: { ...values, targetCompany: values.targetCompany || undefined } } }),
     onSuccess: () => {
@@ -84,7 +90,9 @@ export function SetupForm({ me }: { me: Me & { profile: NonNullable<Me['profile'
   const submit = () => {
     if (!values.jobRoleId) return setError(t('errors.role'));
     if (!options.data.consented && !agreed) return setError(t('errors.consent'));
-    const config = InterviewConfig.safeParse({ ...values, targetCompany: values.targetCompany || undefined });
+    const resume = resumes.data?.find((entry) => entry.id === resumeId)?.id;
+    const jobDescription = jobs.data?.find((entry) => entry.id === jobId)?.id;
+    const config = InterviewConfig.safeParse({ ...values, targetCompany: values.targetCompany || undefined, ...(resume ? { resumeId: resume } : {}), ...(jobDescription ? { jobDescriptionId: jobDescription } : {}) });
     if (!config.success) return setError(t('errors.action'));
     setError(null);
     create.mutate(config.data);
@@ -116,6 +124,18 @@ export function SetupForm({ me }: { me: Me & { profile: NonNullable<Me['profile'
         </div>
         {picking && <RolePicker onPick={(role) => { set('jobRoleId', role.id); setRoleName(role.name); setPicking(false); }} />}
         <Field id="company" label={t('setup.company')} hint={t('setup.optional')}>{(p) => <Input {...p} maxLength={120} value={values.targetCompany} onChange={(event) => set('targetCompany', event.target.value)} />}</Field>
+        {resumes.isSuccess && jobs.isSuccess && (resumes.data.length + jobs.data.length > 0 ? (
+          <div className="grid gap-5 sm:grid-cols-2">
+            <Field id="resume" label={t('setup.resume')} hint={t('setup.optional')}>
+              {(p) => <Select {...p} disabled={resumes.data.length === 0} value={resumes.data.some((entry) => entry.id === resumeId) ? resumeId : ''} onChange={(event) => setResumeId(event.target.value)}><option value="">{t('setup.notUsed')}</option>{resumes.data.map((entry) => <option key={entry.id} value={entry.id}>{entry.fileName}</option>)}</Select>}
+            </Field>
+            <Field id="job" label={t('setup.job')} hint={t('setup.optional')}>
+              {(p) => <Select {...p} disabled={jobs.data.length === 0} value={jobs.data.some((entry) => entry.id === jobId) ? jobId : ''} onChange={(event) => setJobId(event.target.value)}><option value="">{t('setup.notUsed')}</option>{jobs.data.map((entry) => <option key={entry.id} value={entry.id}>{[entry.title, entry.company].filter(Boolean).join(', ')}</option>)}</Select>}
+            </Field>
+          </div>
+        ) : (
+          <p className="text-muted">{t.rich('setup.addDocuments', { link: (chunks) => <Link href="/documents" className="font-semibold text-pine underline underline-offset-4">{chunks}</Link> })}</p>
+        ))}
       </section>
 
       <fieldset>

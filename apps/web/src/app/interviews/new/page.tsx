@@ -1,7 +1,7 @@
 'use client';
 import { useTranslations } from 'next-intl';
 import { useRouter } from 'next/navigation';
-import { useEffect } from 'react';
+import { Suspense, useEffect } from 'react';
 import { AccountShell } from '@/components/account-shell';
 import { SetupForm } from '@/components/interview/setup-form';
 import type { Me } from '@/components/providers';
@@ -25,5 +25,5 @@ function Setup({ me }: { me: Me }) {
 }
 
 export default function Page() {
-  return <AccountShell>{(me) => <Setup me={me} />}</AccountShell>;
+  return <Suspense><AccountShell>{(me) => <Setup me={me} />}</AccountShell></Suspense>;
 }

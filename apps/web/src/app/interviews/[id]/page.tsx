@@ -5,5 +5,5 @@ import { Room } from '@/components/interview/room';
 
 export default function Page() {
   const { id } = useParams<{ id: string }>();
-  return <AccountShell>{() => <Room key={id} id={id} />}</AccountShell>;
+  return <AccountShell focus>{() => <Room key={id} id={id} />}</AccountShell>;
 }

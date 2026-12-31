@@ -1,14 +1,20 @@
 'use client';
 import { useQueryClient } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
-import { useRouter } from 'next/navigation';
+import Link from 'next/link';
+import { usePathname, useRouter } from 'next/navigation';
 import { useState, type ReactNode } from 'react';
+import { cn } from '@/lib/cn';
 import { Header } from './header';
 import { type Me, useClient, useMe } from './providers';
 import { Button, Notice, Skeleton } from './ui';
 
-export function AccountShell({ children }: { children: (me: Me) => ReactNode }) {
+const pages = [['/dashboard', 'home'], ['/interviews', 'interviews'], ['/documents', 'documents']] as const;
+
+/** `focus` hides the page links, so nothing leads away from an interview by accident. */
+export function AccountShell({ children, focus = false }: { children: (me: Me) => ReactNode; focus?: boolean }) {
   const t = useTranslations('account');
+  const path = usePathname();
   const { auth } = useClient();
   const router = useRouter();
   const queries = useQueryClient();
@@ -24,6 +30,13 @@ export function AccountShell({ children }: { children: (me: Me) => ReactNode }) 
           router.push('/login');
         }}>{t('signOut')}</Button>
       </Header>
+      {!focus && me.data?.onboarded !== false && (
+        <nav aria-label={t('pages')} className="border-b border-line">
+          <ul className="mx-auto flex max-w-3xl gap-6 px-5">
+            {pages.map(([href, name]) => <li key={href}><Link href={href} aria-current={path === href ? 'page' : undefined} className={cn('inline-flex min-h-11 items-center border-b-2 border-transparent font-medium text-muted hover:text-ink', path.startsWith(href) && 'border-pine text-ink')}>{t(`nav.${name}`)}</Link></li>)}
+          </ul>
+        </nav>
+      )}
       <main id="main" className="mx-auto w-full max-w-3xl px-5 py-10 sm:py-14">
         {failed && <Notice tone="error">{t('signOutFailed')}</Notice>}
         {me.data ? children(me.data) : me.isError && !me.anonymous ? (
