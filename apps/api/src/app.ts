@@ -19,6 +19,7 @@ import { HealthController } from './health/health.controller.js';
 import { PublicController } from './health/public.controller.js';
 import { JobDescriptionController, ResumeController } from './documents/document.controller.js';
 import { DocumentService } from './documents/document.service.js';
+import { ReportService } from './reports/report.service.js';
 import { FileStore } from './documents/file-store.js';
 import { InterviewController, TemplateController } from './interview/interview.controller.js';
 import { InterviewService } from './interview/interview.service.js';
@@ -65,6 +66,7 @@ class AppModule {
         AiService,
         InterviewService,
         DocumentService,
+        ReportService,
         Connections,
       ],
     };

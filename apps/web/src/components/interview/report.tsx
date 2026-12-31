@@ -4,6 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
 import { useClient } from '../providers';
 import { Button, Notice, Skeleton } from '../ui';
+import { DownloadReport } from './download';
 import { Markdown } from './markdown';
 
 function Points({ title, items, lang }: { title: string; items: string[]; lang: string }) {
@@ -62,6 +63,7 @@ export function Report({ id, lang }: { id: string; lang: string }) {
           </div>
         </div>
         <p className="mt-6 border-t border-line pt-4 text-sm text-muted">{t('report.disclaimer')}</p>
+        <DownloadReport id={id} />
       </section>
 
       {(strengths.length > 0 || weaknesses.length > 0) && (

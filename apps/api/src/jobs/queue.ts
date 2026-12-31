@@ -1,3 +1,4 @@
+import type { UiLocale } from '@interview360/contracts';
 import { type JobsOptions, Queue } from 'bullmq';
 import type { Redis } from 'ioredis';
 import type { DocumentKind } from '../documents/document.processor.js';
@@ -8,6 +9,7 @@ export interface Jobs {
   mail: Mail;
   evaluate: { sessionId: string };
   document: { kind: DocumentKind; id: string };
+  report: { key: string; locale: UiLocale };
   sweep: Record<string, never>;
 }
 
@@ -32,6 +34,9 @@ export class JobQueue {
   };
   document = async (kind: DocumentKind, id: string): Promise<void> => {
     await this.add('document', { kind, id }, { jobId: `document-${id}`, attempts: 4, backoff: { type: 'exponential', delay: 15_000 } });
+  };
+  report = async (key: string, locale: UiLocale): Promise<void> => {
+    await this.add('report', { key, locale }, { jobId: `report-${key}`, attempts: 2, backoff: { type: 'fixed', delay: 3_000 } });
   };
   async scheduleSweep(): Promise<void> {
     await this.queue.upsertJobScheduler('sweep', { every: 5 * 60_000 }, { name: 'sweep', data: {} });

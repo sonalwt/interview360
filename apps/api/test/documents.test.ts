@@ -37,7 +37,7 @@ const provider: ModelProvider = {
     return script.complete(request);
   },
 };
-useApi(12, [provider], { CLAMAV_HOST: '127.0.0.1', CLAMAV_PORT: String(scannerPort) });
+useApi(11, [provider], { CLAMAV_HOST: '127.0.0.1', CLAMAV_PORT: String(scannerPort) });
 beforeEach(() => {
   requests = [];
   scannerReply = null;

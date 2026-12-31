@@ -340,7 +340,10 @@
       "ideal": "How to approach this question",
       "topics": "Topics to study",
       "conversation": "Read the full conversation",
-      "disclaimer": "This is an AI-generated practice assessment. It can be wrong. It is not a hiring decision or a prediction of selection."
+      "disclaimer": "This is an AI-generated practice assessment. It can be wrong. It is not a hiring decision or a prediction of selection.",
+      "download": "Download PDF",
+      "preparing": "Preparing your PDF",
+      "downloadLimit": "You have downloaded many reports recently. Please try again later."
     }
   },
   "documents": {

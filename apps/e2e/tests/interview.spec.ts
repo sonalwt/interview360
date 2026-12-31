@@ -73,6 +73,10 @@ test('a fresher sets up, interrupts, resumes and finishes a chat interview', asy
   await expect(page.getByText('Thank you for your time.')).toBeVisible();
   await check(page, info, 'room-finished');
 
+  const download = page.waitForEvent('download', { timeout: 40_000 });
+  await page.getByRole('button', { name: 'Download PDF' }).click();
+  expect((await download).suggestedFilename()).toMatch(/^interview-report-.*\.pdf$/);
+
   await page.goto('/interviews');
   await expect(page.getByText('Completed')).toBeVisible();
   await check(page, info, 'history');

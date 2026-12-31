@@ -1,21 +1,23 @@
-import { AnswerInput, InterviewConfig } from '@interview360/contracts';
+import { AnswerInput, InterviewConfig, uiLocales } from '@interview360/contracts';
 import { type PrismaClient } from '@interview360/db';
-import { Body, ConflictException, Controller, Delete, Get, HttpCode, Inject, NotFoundException, Param, Post, Query } from '@nestjs/common';
+import { Body, ConflictException, Controller, Delete, Get, Header, HttpCode, Inject, NotFoundException, Param, Post, Query, StreamableFile } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 import { z } from 'zod';
 import { type CurrentUser, User } from '../common/access.js';
 import { ZodPipe } from '../common/http.js';
 import { DB } from '../tokens.js';
+import { ReportService } from '../reports/report.service.js';
 import { InterviewService } from './interview.service.js';
 
 const Id = new ZodPipe(z.uuid());
 const MAX_TEMPLATES = 20;
+const FileRequest = z.object({ locale: z.enum(uiLocales) });
 const TemplateInput = z.object({ name: z.string().trim().min(1).max(80), config: InterviewConfig });
 
 @ApiTags('Interviews')
 @Controller('v1/interviews')
 export class InterviewController {
-  constructor(@Inject(InterviewService) private readonly interviews: InterviewService) {}
+  constructor(@Inject(InterviewService) private readonly interviews: InterviewService, @Inject(ReportService) private readonly reports: ReportService) {}
 
   @Get('options')
   options(@User() user: CurrentUser) {
@@ -66,6 +68,24 @@ export class InterviewController {
     return this.interviews.report(user.id, id);
   }
 
+  @Post(':id/report/file')
+  @HttpCode(202)
+  requestFile(@User() user: CurrentUser, @Param('id', Id) id: string, @Body(new ZodPipe(FileRequest)) { locale }: z.infer<typeof FileRequest>) {
+    return this.reports.request(user.id, id, locale);
+  }
+
+  @Get(':id/report/file')
+  fileStatus(@User() user: CurrentUser, @Param('id', Id) id: string) {
+    return this.reports.status(user.id, id);
+  }
+
+  @Get(':id/report/file/download')
+  @Header('cache-control', 'private, no-store')
+  async download(@User() user: CurrentUser, @Param('id', Id) id: string) {
+    const { content, name } = await this.reports.download(user.id, id);
+    return new StreamableFile(content, { type: 'application/pdf', disposition: `attachment; filename="${name}"`, length: content.length });
+  }
+
   @Post(':id/evaluate')
   @HttpCode(200)
   evaluate(@User() user: CurrentUser, @Param('id', Id) id: string) {
@@ -74,7 +94,8 @@ export class InterviewController {
 
   @Delete(':id')
   @HttpCode(204)
-  remove(@User() user: CurrentUser, @Param('id', Id) id: string) {
+  async remove(@User() user: CurrentUser, @Param('id', Id) id: string) {
+    await this.reports.discard(user.id, id);
     return this.interviews.remove(user.id, id);
   }
 }

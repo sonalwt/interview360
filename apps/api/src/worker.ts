@@ -10,6 +10,7 @@ import { clamScanner } from './documents/scanner.js';
 import { EvaluationService } from './interview/evaluation.service.js';
 import { JobQueue, type Jobs, QUEUE } from './jobs/queue.js';
 import { createMailer, type SendMail } from './mailer.js';
+import { ReportPrinter } from './reports/report.printer.js';
 
 export interface WorkerOverrides { sendMail?: SendMail; models?: ModelProvider[] }
 
@@ -23,12 +24,15 @@ export async function startWorker(config: AppConfig, { sendMail = createMailer(c
   const ai = new AiService(models, db);
   const evaluations = new EvaluationService(db, ai);
   const scanner = config.CLAMAV_HOST ? clamScanner(config.CLAMAV_HOST, config.CLAMAV_PORT) : null;
-  const documents = new DocumentProcessor(db, ai, new FileStore(config.STORAGE_DIR, config.AUTH_SECRET), scanner);
+  const files = new FileStore(config.STORAGE_DIR, config.AUTH_SECRET);
+  const documents = new DocumentProcessor(db, ai, files, scanner);
+  const reports = new ReportPrinter(db, files, config);
 
   const handlers: { [K in keyof Jobs]: (data: Jobs[K]) => Promise<void> } = {
     mail: sendMail,
     evaluate: ({ sessionId }) => evaluations.run(sessionId),
     document: ({ kind, id }) => documents.run(kind, id),
+    report: ({ key, locale }) => reports.run(key, locale),
     sweep: async () => {
       for (const [kind, id] of await documents.sweep()) await queue.document(kind, id);
       for (const id of await evaluations.sweep()) await queue.evaluate(id);
@@ -43,6 +47,7 @@ export async function startWorker(config: AppConfig, { sendMail = createMailer(c
     if (!final) return;
     const unmarked = (reason: unknown) => console.error(`Could not mark the ${job.name} job as failed`, reason);
     if (job.name === 'evaluate') evaluations.fail((job.data as Jobs['evaluate']).sessionId).catch(unmarked);
+    if (job.name === 'report') reports.fail((job.data as Jobs['report']).key).catch(unmarked);
     if (job.name === 'document') documents.fail((job.data as Jobs['document']).kind, (job.data as Jobs['document']).id).catch(unmarked);
   });
   await worker.waitUntilReady();

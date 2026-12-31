@@ -23,6 +23,8 @@ const schema = z
     STORAGE_DIR: z.string().min(1).default('../../.data/files'),
     CLAMAV_HOST: optional,
     CLAMAV_PORT: z.coerce.number().int().min(1).max(65535).default(3310),
+    /** Prints PDF reports: `chrome`, `msedge`, or the path of a Chromium program. */
+    PDF_BROWSER: optional,
     GOOGLE_CLIENT_ID: optional,
     GOOGLE_CLIENT_SECRET: optional,
     SMTP_HOST: z.string().min(1),

@@ -33,6 +33,12 @@ importers:
 
   apps/api:
     dependencies:
+      '@fontsource-variable/anek-devanagari':
+        specifier: 6.0.0
+        version: 6.0.0
+      '@fontsource-variable/anek-latin':
+        specifier: 6.0.2
+        version: 6.0.2
       '@interview360/ai':
         specifier: workspace:*
         version: link:../../packages/ai
@@ -45,6 +51,9 @@ importers:
       '@interview360/db':
         specifier: workspace:*
         version: link:../../packages/db
+      '@interview360/i18n':
+        specifier: workspace:*
+        version: link:../../packages/i18n
       '@interview360/interview':
         specifier: workspace:*
         version: link:../../packages/interview
@@ -75,9 +84,18 @@ importers:
       mammoth:
         specifier: 1.13.1
         version: 1.13.1
+      micromark:
+        specifier: 4.0.3
+        version: 4.0.3
+      micromark-extension-gfm:
+        specifier: 3.0.0
+        version: 3.0.0
       nodemailer:
         specifier: 11.4.1
         version: 11.4.1
+      playwright-core:
+        specifier: 1.66.1
+        version: 1.66.1
       reflect-metadata:
         specifier: 0.2.2
         version: 0.2.2
@@ -142,6 +160,9 @@ importers:
       '@interview360/contracts':
         specifier: workspace:*
         version: link:../../packages/contracts
+      '@interview360/i18n':
+        specifier: workspace:*
+        version: link:../../packages/i18n
       '@radix-ui/react-label':
         specifier: 2.1.23
         version: 2.1.23(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -294,6 +315,8 @@ importers:
       typescript:
         specifier: 6.0.3
         version: 6.0.3
+
+  packages/i18n: {}
 
   packages/interview:
     dependencies:

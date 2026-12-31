@@ -1,0 +1,9 @@
+{
+  "name": "@interview360/i18n",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "exports": {
+    "./*.json": "./messages/*.json"
+  }
+}

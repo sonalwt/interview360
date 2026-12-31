@@ -3,7 +3,7 @@
 Integration states: **Verified** (tested against the real service), **Built, not verified**, **Simulation**, **Not started**.
 
 ## Completed
-- Phase 1, foundation: workspace, local services, database schema and first migration, validated configuration, CI definition
+- Phase 1, foundation: workspace, local services, database schema and first migration, validated configuration
 - Shared contracts: experience rules, interview setup and profile validation
 - Seed catalogue: 38 industries, 48 roles, 158 skills, seniority-based competency weights, 16 starter questions
 
@@ -23,6 +23,7 @@ Integration states: **Verified** (tested against the real service), **Built, not
 - Phases 5-9
 
 ## Architecture decisions
+- There is no CI/CD pipeline, by the owner's decision. `pnpm verify` and `pnpm e2e` replace it and must be run before each push, including the vulnerability scan.
 - Prisma is pinned to 7.10.1 because its documentation still describes version 8 as a release candidate.
 - TypeScript is pinned to 6.0.3 because the lint tooling does not support 6.1 or later.
 - `mysql2` and `effect`, transitive dependencies of the Prisma CLI, are overridden to patched releases. Remove the overrides once Prisma ships them.

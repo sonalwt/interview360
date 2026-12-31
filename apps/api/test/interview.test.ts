@@ -2,8 +2,9 @@ import { ModelError, type ModelProvider, type ModelRequest } from '@interview360
 import { AI_POLICY_VERSION } from '@interview360/contracts';
 import { SimulatorProvider } from '@interview360/interview';
 import { randomUUID } from 'node:crypto';
+import { readdir } from 'node:fs/promises';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { activeRole, call, db, member, useApi, worker } from './harness.js';
+import { activeRole, base, call, db, member, storage, useApi, worker } from './harness.js';
 
 const script = new SimulatorProvider();
 let before: (request: ModelRequest) => Promise<void> | void = () => {};
@@ -284,6 +285,28 @@ describe('assessment', () => {
     expect((await call(`${path}/report`, { cookie: other.cookie })).status).toBe(404);
     expect(await db.interviewEvaluation.count({ where: { sessionId: id } })).toBe(1);
   });
+
+  it('prepares a private PDF that disappears with the interview', async () => {
+    const { path, cookie } = await finish();
+    const file = `${path}/report/file`;
+    const ask = (as: string, locale = 'mr') => call(file, { cookie: as, body: { locale } });
+    expect((await ask(cookie)).status).toBe(404);
+    await call(`${path}/end`, { cookie, body: {} });
+    await expect.poll(status(path, cookie), { timeout: 10_000 }).toBe('COMPLETED');
+    expect((await ask(cookie, 'xx')).status).toBe(400);
+    expect((await ask(cookie)).status).toBe(202);
+    await expect.poll(async () => (await call(file, { cookie })).json.status, { timeout: 40_000 }).toBe('READY');
+    const other = await candidate();
+    for (const url of [file, `${file}/download`]) expect((await call(url, { cookie: other.cookie })).status).toBe(404);
+    expect((await ask(other.cookie)).status).toBe(404);
+    const download = await fetch(`${base}${file}/download`, { headers: { cookie } });
+    expect(download.headers.get('content-type')).toBe('application/pdf');
+    expect(download.headers.get('content-disposition')).toMatch(/^attachment; filename="interview-report-[\d-]+\.pdf"$/);
+    expect(Buffer.from(await download.arrayBuffer()).subarray(0, 5).toString()).toBe('%PDF-');
+    expect(await readdir(storage)).toHaveLength(1);
+    await call(path, { method: 'DELETE', cookie });
+    expect(await readdir(storage)).toHaveLength(0);
+  }, 60_000);
 
   it('shows a failure and can be tried again', async () => {
     const { path, cookie, id } = await finish();

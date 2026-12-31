@@ -49,6 +49,9 @@ export interface InterviewOptions {
   modes: readonly InterviewConfig['mode'][];
 }
 
+export const uiLocales = ['en', 'hi', 'mr'] as const;
+export type UiLocale = (typeof uiLocales)[number];
+export interface ReportFile { status: 'PENDING' | 'PROCESSING' | 'READY' | 'FAILED' }
 export type Confidence = 'LOW' | 'MEDIUM' | 'HIGH';
 /** Scores are out of 100. Null means there was too little to judge, which is different from zero. */
 export interface InterviewReport {
