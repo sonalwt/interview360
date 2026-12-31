@@ -9,6 +9,7 @@ Integration states: **Verified** (tested against the real service), **Built, not
 
 - Phase 2, API: registration, email verification, sign-in, password reset, roles, catalogue, custom roles with review, profile and consents
 - Phase 1 and 2, web: design system (light and dark), home, sign-up, sign-in, password reset, onboarding with custom roles, dashboard shell, in English, Hindi and Marathi
+- Phase 3, provider layer: Gemini, Ollama, Anthropic and OpenAI behind one interface, with schema checks, retries, fallback, deadlines, metering, prompt-injection wrapping and redaction
 
 ## Remaining
 - Phase 2: Google sign-in check, account deletion and data export
@@ -29,7 +30,7 @@ Integration states: **Verified** (tested against the real service), **Built, not
 ## Integrations
 | Integration | State | Needed |
 |---|---|---|
-| Gemini, Ollama, Anthropic, OpenAI | Not started | Gemini free API key |
+| Gemini, Ollama, Anthropic, OpenAI | Built, not verified (tested through each real client against a local stand-in server) | Gemini free API key; Ollama installed |
 | Speech, LiveKit, 3D interviewer | Not started | None for the local route |
 | Google sign-in | Built, not verified | OAuth client |
 | Email (SMTP) | Verified locally with Mailpit | Production mail provider |
@@ -44,11 +45,11 @@ Integration states: **Verified** (tested against the real service), **Built, not
 - Browser speech quality in Hindi and Marathi is unconfirmed.
 
 ## Test results
-- Configuration: 9 unit tests pass. Contracts: 23 unit tests pass. API: 16 integration tests pass against PostgreSQL and Redis. Browser: 2 journeys pass on desktop and phone sizes, including automated WCAG 2.2 AA checks.
+- Configuration: 9 unit tests pass. Contracts: 23 unit tests pass. API: 16 integration tests pass against PostgreSQL and Redis. AI provider layer: 41 tests pass. Browser: 2 journeys pass on desktop and phone sizes, including automated WCAG 2.2 AA checks.
 - Database: constraint, ledger and single-subscription rules checked manually against PostgreSQL 18. Automated tests are still to be added.
 
 ## Deployment
 Not deployed. Hosting is undecided.
 
 ## Next
-AI provider layer and interview engine (Phase 3).
+Interview engine, then chat interviews (Phase 3).
