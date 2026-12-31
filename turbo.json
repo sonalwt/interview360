@@ -3,6 +3,7 @@
   "globalDependencies": [
     "tsconfig.base.json"
   ],
+  "globalPassThroughEnv": ["DATABASE_URL", "REDIS_URL"],
   "tasks": {
     "build": {
       "dependsOn": [

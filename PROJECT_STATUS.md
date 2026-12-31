@@ -7,7 +7,10 @@ Integration states: **Verified** (tested against the real service), **Built, not
 - Shared contracts: experience rules, interview setup and profile validation
 - Seed catalogue: 38 industries, 48 roles, 158 skills, seniority-based competency weights, 16 starter questions
 
+- Phase 2, API: registration, email verification, sign-in, password reset, roles, catalogue, custom roles with review, profile and consents
+
 ## Remaining
+- Phase 2: web app, onboarding screens, Google sign-in check, account deletion and data export
 - Phase 1: design system
 - Phases 2-9
 
@@ -18,25 +21,29 @@ Integration states: **Verified** (tested against the real service), **Built, not
 - Local ports are 5434 (PostgreSQL) and 6381 (Redis) to avoid common conflicts.
 - Production startup is refused with the simulator, unpaid Gemini or plain HTTP.
 - Credit ledger rows are immutable in the database, and balances cannot go negative.
+- Every API route is private unless marked public. Role and suspension are read from the database on each request.
+- Custom catalogue entries stay private to their creator until approved.
 
 ## Integrations
 | Integration | State | Needed |
 |---|---|---|
 | Gemini, Ollama, Anthropic, OpenAI | Not started | Gemini free API key |
 | Speech, LiveKit, 3D interviewer | Not started | None for the local route |
-| Google sign-in | Not started | OAuth client |
+| Google sign-in | Built, not verified | OAuth client |
+| Email (SMTP) | Verified locally with Mailpit | Production mail provider |
 | Razorpay, Stripe | Not started | Test-mode keys |
 
 ## Open items
 - Legal review of AI provider terms, including consumer use and the 18+ rule, before launch.
+- Custom roles have no competency weights until AI framework generation is added in Phase 3.
 - Browser speech quality in Hindi and Marathi is unconfirmed.
 
 ## Test results
-- Configuration: 9 unit tests pass. Contracts: 23 unit tests pass.
+- Configuration: 9 unit tests pass. Contracts: 23 unit tests pass. API: 16 integration tests pass against PostgreSQL and Redis.
 - Database: constraint, ledger and single-subscription rules checked manually against PostgreSQL 18. Automated tests are still to be added.
 
 ## Deployment
 Not deployed. Hosting is undecided.
 
 ## Next
-Authentication, catalogue and profile API, then the design system and onboarding.
+Design system, then the sign-up and onboarding screens.
