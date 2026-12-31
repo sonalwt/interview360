@@ -36,6 +36,8 @@ Integration states: **Verified** (tested against the real service), **Built, not
 ## Open items
 - Legal review of AI provider terms, including consumer use and the 18+ rule, before launch.
 - Custom roles have no competency weights until AI framework generation is added in Phase 3.
+- Account emails are sent directly by the API and are not retried after a mail server failure. They move to the retrying job queue in Phase 4.
+- Use `127.0.0.1`, not `localhost`, for a local mail server: the mail library's DNS lookup of `localhost` can time out.
 - Browser speech quality in Hindi and Marathi is unconfirmed.
 
 ## Test results
