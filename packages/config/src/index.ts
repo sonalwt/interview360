@@ -1,0 +1,83 @@
+import { z } from 'zod';
+
+const optional = z
+  .string()
+  .trim()
+  .optional()
+  .transform((value) => value || undefined);
+const secret = z.string().min(32);
+const httpUrl = z.url({ protocol: /^https?$/ });
+
+const schema = z
+  .object({
+    NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
+    APP_NAME: z.string().trim().min(1).default('Interview360 AI'),
+    WEB_URL: httpUrl,
+    API_URL: httpUrl,
+    DATABASE_URL: z.url({ protocol: /^postgres(ql)?$/ }),
+    REDIS_URL: z.url({ protocol: /^rediss?$/ }),
+    AUTH_SECRET: secret,
+    GOOGLE_CLIENT_ID: optional,
+    GOOGLE_CLIENT_SECRET: optional,
+    SMTP_HOST: z.string().min(1),
+    SMTP_PORT: z.coerce.number().int().min(1).max(65535),
+    MAIL_FROM: z.string().min(3),
+    AI_PROVIDER: z.enum(['simulator', 'gemini', 'ollama', 'anthropic', 'openai']).default('simulator'),
+    GEMINI_TIER: z.enum(['free', 'paid']).default('free'),
+    GEMINI_API_KEY: optional,
+    GEMINI_MODEL: optional,
+    OLLAMA_URL: httpUrl.default('http://localhost:11434'),
+    OLLAMA_MODEL: optional,
+    ANTHROPIC_API_KEY: optional,
+    OPENAI_API_KEY: optional,
+    RAZORPAY_KEY_ID: optional,
+    RAZORPAY_KEY_SECRET: optional,
+    RAZORPAY_WEBHOOK_SECRET: optional,
+    STRIPE_SECRET_KEY: optional,
+    STRIPE_WEBHOOK_SECRET: optional,
+  })
+  .superRefine((env, ctx) => {
+    const fail = (path: string, message: string) =>
+      ctx.addIssue({ code: 'custom', path: [path], message });
+
+    const groups = [
+      ['GOOGLE_CLIENT_ID', 'GOOGLE_CLIENT_SECRET'],
+      ['RAZORPAY_KEY_ID', 'RAZORPAY_KEY_SECRET', 'RAZORPAY_WEBHOOK_SECRET'],
+      ['STRIPE_SECRET_KEY', 'STRIPE_WEBHOOK_SECRET'],
+    ] as const;
+    for (const group of groups) {
+      if (!group.some((key) => env[key])) continue;
+      for (const key of group) if (!env[key]) fail(key, `required together with ${group.join(', ')}`);
+    }
+
+    const required = {
+      simulator: [],
+      gemini: ['GEMINI_API_KEY', 'GEMINI_MODEL'],
+      ollama: ['OLLAMA_MODEL'],
+      anthropic: ['ANTHROPIC_API_KEY'],
+      openai: ['OPENAI_API_KEY'],
+    } as const;
+    for (const key of required[env.AI_PROVIDER]) {
+      if (!env[key]) fail(key, `required when AI_PROVIDER is ${env.AI_PROVIDER}`);
+    }
+
+    if (env.NODE_ENV !== 'production') return;
+    if (env.AI_PROVIDER === 'simulator') fail('AI_PROVIDER', 'the simulator cannot run in production');
+    // Unpaid Gemini terms allow human review of prompts and forbid personal data.
+    if (env.GEMINI_API_KEY && env.GEMINI_TIER === 'free') {
+      fail('GEMINI_TIER', 'the free tier cannot process real candidate data');
+    }
+    for (const key of ['WEB_URL', 'API_URL'] as const) {
+      if (!env[key].startsWith('https://')) fail(key, 'must use https in production');
+    }
+  });
+
+export type AppConfig = Readonly<z.infer<typeof schema>>;
+
+/** Validates the environment. Errors name the variables but never include their values. */
+export function loadConfig(env: Record<string, string | undefined> = process.env): AppConfig {
+  const result = schema.safeParse(env);
+  if (result.success) return Object.freeze(result.data);
+  const details = result.error.issues.map((issue) => `  ${issue.path.join('.')}: ${issue.message}`);
+  throw new Error(`Invalid configuration:\n${details.join('\n')}`);
+}

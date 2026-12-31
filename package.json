@@ -1,0 +1,39 @@
+{
+  "name": "interview360",
+  "private": true,
+  "version": "0.1.0",
+  "packageManager": "pnpm@9.15.9",
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "scripts": {
+    "build": "turbo run build",
+    "dev": "turbo run dev",
+    "lint": "eslint . --max-warnings=0",
+    "typecheck": "turbo run typecheck",
+    "test": "turbo run test",
+    "services:up": "docker compose --env-file .env -f infra/compose/dev.yml up -d --wait",
+    "services:down": "docker compose --env-file .env -f infra/compose/dev.yml down",
+    "env:init": "node infra/init-env.mjs",
+    "audit:deps": "pnpm audit --prod --audit-level=high"
+  },
+  "devDependencies": {
+    "turbo": "2.11.19",
+    "typescript": "6.0.3",
+    "@eslint/js": "10.0.1",
+    "eslint": "10.17.0",
+    "typescript-eslint": "8.79.0",
+    "globals": "17.15.1"
+  },
+  "pnpm": {
+    "onlyBuiltDependencies": [
+      "prisma",
+      "@prisma/engines",
+      "@prisma/client"
+    ],
+    "overrides": {
+      "mysql2": "3.27.0",
+      "effect": "3.22.6"
+    }
+  }
+}
