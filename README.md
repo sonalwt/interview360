@@ -26,10 +26,12 @@ Then start the app with `pnpm dev` and open http://localhost:3000.
 
 ## Checks
 
+There is no CI pipeline, so run both commands before every push. `verify` scans the dependencies for known
+vulnerabilities, then runs lint, type checks, tests and the build.
+
 ```sh
-pnpm lint
-pnpm typecheck
-pnpm test
-pnpm audit:deps
+pnpm verify
 pnpm e2e
 ```
+
+The browser tests use Microsoft Edge. Set `PW_CHANNEL=chrome` to use Chrome.
