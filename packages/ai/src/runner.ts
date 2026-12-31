@@ -24,6 +24,7 @@ export interface GenerateOptions<T extends z.ZodType> {
   /** Limit for all attempts and providers together. */
   deadlineMs?: number;
   signal?: AbortSignal;
+  context?: unknown;
 }
 export interface Generated<T> {
   value: T;
@@ -74,6 +75,7 @@ export class ModelRunner {
             maxOutputTokens: options.maxOutputTokens ?? 8_000,
             effort: options.effort ?? 'medium',
             signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
+            context: options.context,
           });
           ({ usage, model } = reply);
           const value = parse(options, reply.text);

@@ -28,6 +28,8 @@ export interface ModelRequest {
   maxOutputTokens: number;
   effort: 'low' | 'medium' | 'high';
   signal: AbortSignal;
+  /** Structured input for the simulator. Real providers never receive it. */
+  context?: unknown;
 }
 export interface Usage {
   inputTokens: number;
