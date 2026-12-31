@@ -16,6 +16,7 @@ export default defineConfig({
   ],
   webServer: [
     { ...server, command: 'node dist/main.js', cwd: '../api', url: 'http://localhost:4100/health/ready' },
+    { ...server, command: 'node dist/worker-main.js', cwd: '../api', url: 'http://localhost:4101', env: { WORKER_PORT: '4101' } },
     { ...server, command: 'pnpm exec next start --port 3100', cwd: '../web', url: 'http://localhost:3100/login', env: { NODE_ENV: 'production' } },
   ],
 });

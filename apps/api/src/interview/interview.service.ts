@@ -1,5 +1,5 @@
 import { ModelError, redact } from '@interview360/ai';
-import { AI_POLICY_VERSION, type AnswerInput, availableModes, type InterviewConfig, type InterviewMessage, type InterviewOptions, type InterviewSummary, type InterviewView } from '@interview360/contracts';
+import { AI_POLICY_VERSION, type AnswerInput, availableModes, type InterviewConfig, type InterviewMessage, type InterviewOptions, type InterviewReport, type InterviewSummary, type InterviewView } from '@interview360/contracts';
 import { Prisma, type PrismaClient } from '@interview360/db';
 import { type CompetencyTarget, designFramework, Interviewer, type InterviewPlan, type InterviewSetup, type InterviewState, PROMPT_VERSION, roundOf, roundTypes } from '@interview360/interview';
 import { BadRequestException, ConflictException, ForbiddenException, HttpException, Inject, Injectable, Logger, NotFoundException, ServiceUnavailableException } from '@nestjs/common';
@@ -9,12 +9,14 @@ import { slugify, visibleTo } from '../catalog/catalog.service.js';
 import type { CurrentUser } from '../common/access.js';
 import { withLock } from '../common/lock.js';
 import type { RateLimiter } from '../common/rate-limiter.js';
-import { DB, LIMITER, REDIS } from '../tokens.js';
+import type { JobQueue } from '../jobs/queue.js';
+import { DB, JOBS, LIMITER, REDIS } from '../tokens.js';
+import { closeSession, readReport } from './evaluation.service.js';
 
 /** Fixed when the interview starts, so later catalogue or profile edits cannot change it midway. */
-interface SavedPlan { setup: InterviewSetup; plan: InterviewPlan; promptVersion: string }
+export interface SavedPlan { setup: InterviewSetup; plan: InterviewPlan; promptVersion: string }
 interface SavedState { engine: InterviewState; questionId: string | null }
-interface SavedAssessment { sequence: number; feedback: string | null; hint: string | null }
+export interface SavedAssessment { sequence: number; feedback: string | null; hint: string | null; intent?: string | null }
 
 // Longer silences mean the page was closed or offline, so only this much of a gap counts as interview time.
 const MAX_GAP_SECONDS = 30;
@@ -37,6 +39,7 @@ export class InterviewService {
     @Inject(REDIS) private readonly redis: Redis,
     @Inject(LIMITER) private readonly limiter: RateLimiter,
     @Inject(AiService) private readonly ai: AiService,
+    @Inject(JOBS) private readonly jobs: JobQueue,
   ) {}
 
   async options(userId: string): Promise<InterviewOptions> {
@@ -170,7 +173,7 @@ export class InterviewService {
       await this.db.$transaction(async (tx) => {
         const claimed = await tx.interviewSession.updateMany({
           where: { id, status: 'IN_PROGRESS', stateVersion: session.stateVersion },
-          data: { stateVersion: { increment: 1 }, lastActivityAt: now, ...(done ? { status: 'COMPLETED', endedAt: now } : {}) },
+          data: { stateVersion: { increment: 1 }, lastActivityAt: now },
         });
         if (claimed.count === 0) throw new ConflictException({ code: 'STALE_QUESTION', message: 'The interview has moved on. Please reload it.' });
 
@@ -193,8 +196,8 @@ export class InterviewService {
           ],
         });
         if (nextRoundId !== currentRoundId) await tx.interviewRound.update({ where: { id: nextRoundId }, data: { status: 'IN_PROGRESS', startedAt: now } });
-        if (done || nextRoundId !== currentRoundId) await tx.interviewRound.update({ where: { id: currentRoundId }, data: { status: 'COMPLETED', endedAt: now } });
-        if (done) await tx.interviewRound.updateMany({ where: { sessionId: id, status: 'PENDING' }, data: { status: 'SKIPPED' } });
+        if (nextRoundId !== currentRoundId) await tx.interviewRound.update({ where: { id: currentRoundId }, data: { status: 'COMPLETED', endedAt: now } });
+        if (done) await closeSession(tx, { id }, true, now);
 
         let nextQuestionId: string | null = null;
         if (!done) {
@@ -210,6 +213,7 @@ export class InterviewService {
         }
         await tx.interviewSession.update({ where: { id }, data: { state: json({ engine: result.state, questionId: nextQuestionId } satisfies SavedState) } });
       });
+      if (done) await this.requestEvaluation(id);
       return this.view(user.id, id);
     });
   }
@@ -221,22 +225,32 @@ export class InterviewService {
   /** Ends early at the candidate's request. An answer still being processed is discarded. */
   async end(userId: string, id: string): Promise<InterviewView> {
     const answered = await this.db.candidateResponse.count({ where: { question: { round: { sessionId: id, session: { userId } } } } });
-    const now = new Date();
-    await this.db.$transaction(async (tx) => {
-      const { count } = await tx.interviewSession.updateMany({
-        where: { id, userId, status: { in: ['PLANNING', 'IN_PROGRESS'] } },
-        data: { status: answered > 0 ? 'COMPLETED' : 'ABANDONED', endedAt: now, stateVersion: { increment: 1 } },
-      });
-      if (count === 0) return;
-      await tx.interviewRound.updateMany({ where: { sessionId: id, status: 'IN_PROGRESS' }, data: { status: 'COMPLETED', endedAt: now } });
-      await tx.interviewRound.updateMany({ where: { sessionId: id, status: 'PENDING' }, data: { status: 'SKIPPED' } });
-    });
+    const closed = await this.db.$transaction((tx) => closeSession(tx, { id, userId, status: { in: ['PLANNING', 'IN_PROGRESS'] } }, answered > 0, new Date()));
+    if (closed && answered > 0) await this.requestEvaluation(id);
+    return this.view(userId, id);
+  }
+
+  async report(userId: string, id: string): Promise<InterviewReport> {
+    const report = await readReport(this.db, userId, id);
+    if (!report) throw new NotFoundException('There is no report for this interview.');
+    return report;
+  }
+
+  /** Tries an assessment again after it failed. */
+  async evaluate(userId: string, id: string): Promise<InterviewView> {
+    const { count } = await this.db.interviewSession.updateMany({ where: { id, userId, status: 'FAILED' }, data: { status: 'EVALUATING' } });
+    if (count > 0) await this.requestEvaluation(id);
     return this.view(userId, id);
   }
 
   async remove(userId: string, id: string) {
     const { count } = await this.db.interviewSession.deleteMany({ where: { id, userId } });
     if (count === 0) throw new NotFoundException('Interview not found.');
+  }
+
+  /** A lost job is not lost work: the worker's regular sweep finds interviews that are still waiting. */
+  private async requestEvaluation(id: string) {
+    await this.jobs.evaluate(id).catch((error: unknown) => this.logger.error('Assessment could not be queued', error instanceof Error ? error.stack : undefined));
   }
 
   private async consented(userId: string) {

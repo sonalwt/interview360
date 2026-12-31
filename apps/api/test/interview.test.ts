@@ -3,7 +3,7 @@ import { AI_POLICY_VERSION } from '@interview360/contracts';
 import { SimulatorProvider } from '@interview360/interview';
 import { randomUUID } from 'node:crypto';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { activeRole, call, db, member, useApi } from './harness.js';
+import { activeRole, call, db, member, useApi, worker } from './harness.js';
 
 const script = new SimulatorProvider();
 let before: (request: ModelRequest) => Promise<void> | void = () => {};
@@ -115,13 +115,14 @@ describe('answering', () => {
       expect(result.status).toBe(200);
       current = result.json;
     }
-    expect(current).toMatchObject({ status: 'COMPLETED', questionId: null, round: null });
+    expect(current).toMatchObject({ questionId: null, round: null });
+    expect(['EVALUATING', 'COMPLETED']).toContain(current.status);
     expect(current.messages.map((m: { sequence: number }) => m.sequence)).toEqual(current.messages.map((_: unknown, i: number) => i));
     expect(current.messages.some((m: { feedback: string | null }) => m.feedback)).toBe(true);
     expect(current.messages.some((m: { hint: string | null }) => m.hint)).toBe(true);
     expect((await call(`${path}/answers`, { cookie: user.cookie, body: reply(view.questionId) })).status).toBe(409);
     expect(await db.interviewQuestion.count({ where: { round: { sessionId: id }, kind: 'FOLLOW_UP', parentId: { not: null } } })).toBeGreaterThan(0);
-    await expect.poll(() => db.aiUsageLog.count({ where: { sessionId: id, userId: user.id } })).toBe(turns + 1);
+    await expect.poll(() => db.aiUsageLog.count({ where: { sessionId: id, userId: user.id } })).toBeGreaterThanOrEqual(turns + 1);
   });
 
   it('counts a repeated request once', async () => {
@@ -210,7 +211,7 @@ describe('time', () => {
   it('closes the interview when time is up', async () => {
     const { user, path, id, view } = await started();
     await db.interviewSession.update({ where: { id }, data: { elapsedSeconds: 590 } });
-    expect((await call(`${path}/answers`, { cookie: user.cookie, body: reply(view.questionId) })).json.status).toBe('COMPLETED');
+    expect((await call(`${path}/answers`, { cookie: user.cookie, body: reply(view.questionId) })).json.questionId).toBeNull();
     expect((await call(`${path}/heartbeat`, { cookie: user.cookie, body: {} })).status).toBe(409);
   });
 });
@@ -226,6 +227,7 @@ describe('ownership', () => {
     expect((await call(`${path}/heartbeat`, { cookie, body: {} })).status).toBe(409);
     expect((await call(`${path}/end`, { cookie, body: {} })).status).toBe(404);
     expect((await call(path, { cookie, method: 'DELETE' })).status).toBe(404);
+    expect((await call(`${path}/evaluate`, { cookie, body: {} })).status).toBe(404);
     expect((await call('/v1/interviews', { cookie })).json.items).toEqual([]);
     expect((await call(path, { cookie: user.cookie })).json.status).toBe('IN_PROGRESS');
 
@@ -255,5 +257,53 @@ describe('ownership', () => {
     const { json } = await call('/v1/interview-templates', { cookie });
     expect(json).toHaveLength(1);
     expect(json[0].config.durationMinutes).toBe(20);
+  });
+});
+
+describe('assessment', () => {
+  const status = (path: string, cookie: string) => async () => (await call(path, { cookie })).json.status;
+  const finish = async () => {
+    const session = await started();
+    const { cookie } = session.user;
+    await call(`${session.path}/answers`, { cookie, body: reply(session.view.questionId, 'I am a nursing graduate.') });
+    const { questionId } = (await call(session.path, { cookie })).json;
+    await call(`${session.path}/answers`, { cookie, body: reply(questionId) });
+    return { ...session, cookie };
+  };
+
+  it('produces a private report after the interview ends', async () => {
+    const { path, cookie, id } = await finish();
+    expect((await call(`${path}/report`, { cookie })).status).toBe(404);
+    expect((await call(`${path}/end`, { cookie, body: {} })).status).toBe(200);
+    await expect.poll(status(path, cookie), { timeout: 10_000 }).toBe('COMPLETED');
+    const { json } = await call(`${path}/report`, { cookie });
+    expect(json).toMatchObject({ simulated: true, overallScore: 50, confidence: 'LOW' });
+    expect(json.questions.map((q: { answer: string; score: number | null }) => [q.answer, q.score])).toEqual([['I am a nursing graduate.', null], ['I would check the chart first.', 50]]);
+    expect(json.competencies.map((c: { score: number | null }) => c.score).sort()).toEqual([50, null]);
+    const other = await candidate();
+    expect((await call(`${path}/report`, { cookie: other.cookie })).status).toBe(404);
+    expect(await db.interviewEvaluation.count({ where: { sessionId: id } })).toBe(1);
+  });
+
+  it('shows a failure and can be tried again', async () => {
+    const { path, cookie, id } = await finish();
+    await db.interviewSession.update({ where: { id }, data: { simulated: false } });
+    await call(`${path}/end`, { cookie, body: {} });
+    await expect.poll(status(path, cookie), { timeout: 10_000 }).toBe('FAILED');
+    await db.interviewSession.update({ where: { id }, data: { simulated: true } });
+    await call(`${path}/evaluate`, { cookie, body: {} });
+    await expect.poll(status(path, cookie), { timeout: 10_000 }).toBe('COMPLETED');
+  });
+
+  it('closes interviews nobody returned to, and recovers a lost job', async () => {
+    const [left, untouched, lost, recent] = [await finish(), await started(), await finish(), await finish()];
+    const old = new Date(Date.now() - 25 * 60 * 60_000);
+    await db.interviewSession.updateMany({ where: { id: { in: [left.id, untouched.id] } }, data: { lastActivityAt: old } });
+    await db.$executeRaw`UPDATE "interview_sessions" SET "status" = 'EVALUATING', "updatedAt" = ${old} WHERE "id" = ${lost.id}::uuid`;
+    await worker.sweep({});
+    await expect.poll(status(left.path, left.cookie), { timeout: 10_000 }).toBe('COMPLETED');
+    await expect.poll(status(lost.path, lost.cookie), { timeout: 10_000 }).toBe('COMPLETED');
+    expect(await status(untouched.path, untouched.user.cookie)()).toBe('ABANDONED');
+    expect(await status(recent.path, recent.cookie)()).toBe('IN_PROGRESS');
   });
 });

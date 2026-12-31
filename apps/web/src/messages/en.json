@@ -32,7 +32,7 @@
         "text": "Strategy, people, budgets and choices made with incomplete information."
       }
     },
-    "disclaimer": "Scores will be AI-generated practice assessments. They are not hiring decisions or predictions of selection."
+    "disclaimer": "Scores are AI-generated practice assessments. They are not hiring decisions or predictions of selection."
   },
   "auth": {
     "name": "Full name",
@@ -280,13 +280,15 @@
       "endTitle": "End this interview?",
       "endText": "You cannot continue it afterwards. The conversation so far is kept.",
       "keep": "Keep going",
-      "finished": "This interview is over. Scored reports are not available yet; you can read the conversation below.",
+      "finished": "This interview ended before you answered a question, so there is nothing to assess.",
       "again": "Set up another interview",
       "delete": "Delete interview",
       "deleteTitle": "Delete this interview?",
       "deleteText": "The conversation is removed permanently.",
       "cancel": "Cancel",
-      "notFound": "We could not find this interview."
+      "notFound": "We could not find this interview.",
+      "evaluating": "Your answers are being assessed. This usually takes a minute or two, and you can leave this page.",
+      "evaluationFailed": "The assessment could not be finished. Your answers are saved."
     },
     "history": {
       "title": "Your interviews",
@@ -301,6 +303,34 @@
       "tooMany": "You have started several interviews recently. Please try again later.",
       "consent": "Please agree before you continue.",
       "role": "Choose a role first."
+    },
+    "report": {
+      "title": "Your report",
+      "simulated": "Sample report. Every score here is a placeholder from the development simulator and says nothing about your answers.",
+      "overall": "Overall score",
+      "outOf": "out of 100",
+      "unscored": "Not enough to judge",
+      "notCovered": "Did not come up",
+      "confidence": {
+        "LOW": "Low confidence: based on little evidence",
+        "MEDIUM": "Medium confidence",
+        "HIGH": "High confidence"
+      },
+      "strengths": "What went well",
+      "weaknesses": "What to work on",
+      "competencies": "Skills assessed",
+      "weight": "{weight}% of the total",
+      "evidence": "Based on your words",
+      "questions": "Question by question",
+      "yourAnswer": "Your answer",
+      "correct": "You covered",
+      "missing": "Missing",
+      "improve": "How to improve",
+      "improved": "A stronger version of your answer",
+      "ideal": "How to approach this question",
+      "topics": "Topics to study",
+      "conversation": "Read the full conversation",
+      "disclaimer": "This is an AI-generated practice assessment. It can be wrong. It is not a hiring decision or a prediction of selection."
     }
   }
 }

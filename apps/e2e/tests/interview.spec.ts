@@ -59,14 +59,17 @@ test('a fresher sets up, interrupts, resumes and finishes a chat interview', asy
   await check(page, info, 'room-end');
   await page.getByRole('button', { name: 'Keep going' }).click();
   await expect(page.getByRole('dialog')).toBeHidden();
-  const over = page.getByText('This interview is over.');
+  const over = page.getByRole('heading', { name: 'Your report' });
   for (let turn = 0; turn < 20 && !(await over.isVisible()); turn++) {
     await answer.fill(`Answer ${turn}: ${'I would check the chart and confirm the dose with a senior nurse first. '.repeat(3)}`);
     await send.click();
-    await expect(answer.and(page.locator(':read-write')).or(over).first()).toBeVisible();
     await expect(page.getByText('The interviewer is considering')).toBeHidden();
+    if (await page.getByText('Your answers are being assessed.').isVisible()) break;
   }
-  await expect(over).toBeVisible();
+  await expect(over).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByText('Sample report.')).toBeVisible();
+  await page.getByRole('group').filter({ hasText: 'I am a nursing graduate.' }).first().locator('summary').click();
+  await page.getByText('Read the full conversation').click();
   await expect(page.getByText('Thank you for your time.')).toBeVisible();
   await check(page, info, 'room-finished');
 

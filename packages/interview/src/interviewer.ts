@@ -5,7 +5,7 @@ import { repeats, unsuitable } from './guards.js';
 import { type InterviewPlan, type InterviewSetup, type InterviewState, PlanReply, TurnReply } from './types.js';
 
 export const PROMPT_VERSION = 'interview-1';
-const languages = {
+export const languages = {
   EN: 'Indian English',
   HI: 'natural spoken Hindi in Devanagari, keeping common English technical terms',
   MR: 'natural spoken Marathi in Devanagari, keeping common English technical terms',
@@ -15,7 +15,7 @@ const styles = {
   TECHNICAL: 'direct and technically detailed', CHALLENGING: 'demanding, testing assumptions while staying respectful',
 } as const;
 
-function experienceBrief(setup: InterviewSetup): string {
+export function experienceBrief(setup: InterviewSetup): string {
   const { experienceLevel: level, experienceMonths: months } = setup;
   if (!mayAssumeEmployment({ months, level })) {
     return 'The candidate has NO professional work experience. Never refer to a past job, employer, colleagues or clients. Use fundamentals, coursework, academic projects, internships they mention, learning ability and hypothetical situations.';

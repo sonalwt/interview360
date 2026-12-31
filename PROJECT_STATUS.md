@@ -13,11 +13,14 @@ Integration states: **Verified** (tested against the real service), **Built, not
 - Phase 3, interviews: planning, adaptive difficulty, follow-ups, clarification, time keeping and multi-round interviews, with code checks that stop repeated questions, personal questions and questions about jobs a fresher never had
 - Phase 3, chat interviews: setup, saved setups, practice and simulation modes, reload and connection recovery, history and deletion, in English, Hindi and Marathi
 - Phase 3, custom roles: competency frameworks are generated the first time a role is used at a level
+- Phase 4, assessment: answers are judged with exact quotes as evidence, totals are calculated in code, and reports show what was not covered
+- Phase 4, worker: a separate process for assessments, retried emails and closing interviews left open for 24 hours
 
 ## Remaining
 - Phase 2: Google sign-in check, account deletion and data export
 - Phase 3: interview quality has not been checked with a real model
-- Phases 4-9
+- Phase 4: resumes, job descriptions, PDF reports, public pages
+- Phases 5-9
 
 ## Architecture decisions
 - Prisma is pinned to 7.10.1 because its documentation still describes version 8 as a release candidate.
@@ -30,6 +33,8 @@ Integration states: **Verified** (tested against the real service), **Built, not
 - Chat uses ordinary requests instead of a WebSocket: each turn is one request that can be repeated safely. A WebSocket arrives with voice in Phase 5.
 - An interview turn is saved only after the reply has passed every check, so a failed turn changes nothing.
 - Interview time counts only while the page reports activity. Any single gap adds at most 30 seconds.
+- The worker shares the API's codebase and image but runs as its own process, so slow jobs never hold up requests.
+- `bullmq` is pinned to 6.7.15, a release that had been public for two weeks, instead of one published the same day.
 - Custom catalogue entries stay private to their creator until approved.
 
 - Colour: deep pine for the interface, neutrals tinted towards it, marigold for one key action per screen. Type: Anek Latin with Anek Devanagari, a matched family covering all three languages.
@@ -48,14 +53,12 @@ Integration states: **Verified** (tested against the real service), **Built, not
 - Legal review of AI provider terms, including consumer use and the 18+ rule, before launch.
 - AI usage is logged with tokens but no cost yet. Costs are calculated from admin-managed prices in Phase 7.
 - Prompts are versioned in code (`interview-1`). Editing them in the admin panel arrives in Phase 7.
-- Interviews left open are not closed automatically until the worker is added in Phase 4.
-- Account emails are sent directly by the API and are not retried after a mail server failure. They move to the retrying job queue in Phase 4.
 - Use `127.0.0.1`, not `localhost`, for a local mail server: the mail library's DNS lookup of `localhost` can time out.
 - Hindi and Marathi interface text needs review by fluent speakers. Catalogue names are in English only.
 - Browser speech quality in Hindi and Marathi is unconfirmed.
 
 ## Test results
-- Unit tests: configuration 10, contracts 23, AI provider layer 41, interview engine 35. API: 34 integration tests against PostgreSQL and Redis. Browser: 4 journeys on desktop and phone sizes, including automated WCAG 2.2 AA checks. All pass.
+- Unit tests: configuration 10, contracts 23, AI provider layer 41, interview engine 44. API and worker: 38 integration tests against PostgreSQL and Redis. Browser: 4 journeys on desktop and phone sizes, including automated WCAG 2.2 AA checks. All pass.
 - Interview tests use the scripted simulator, which does not show how good a real model's questions are.
 - Database: constraint, ledger and single-subscription rules checked manually against PostgreSQL 18. Automated tests are still to be added.
 
@@ -63,4 +66,4 @@ Integration states: **Verified** (tested against the real service), **Built, not
 Not deployed. Hosting is undecided.
 
 ## Next
-Resumes, job descriptions, scoring and reports (Phase 4), then the first review.
+Resumes, job descriptions, PDF reports and public pages (rest of Phase 4), then the first review.

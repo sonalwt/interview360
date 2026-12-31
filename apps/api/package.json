@@ -6,9 +6,11 @@
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
     "typecheck": "tsc -p tsconfig.json --noEmit",
-    "dev": "tsc -p tsconfig.build.json && node --watch --env-file=../../.env dist/main.js",
+    "dev": "node --watch --env-file=../../.env dist/main.js",
     "start": "node dist/main.js",
-    "test": "vitest run"
+    "test": "vitest run",
+    "dev:worker": "node --watch --env-file=../../.env dist/worker-main.js",
+    "start:worker": "node dist/worker-main.js"
   },
   "dependencies": {
     "@interview360/ai": "workspace:*",
@@ -21,6 +23,7 @@
     "@nestjs/platform-express": "12.8.0",
     "@nestjs/swagger": "12.2.0",
     "better-auth": "1.7.32",
+    "bullmq": "6.7.15",
     "helmet": "9.0.0",
     "ioredis": "6.2.0",
     "nodemailer": "11.4.1",

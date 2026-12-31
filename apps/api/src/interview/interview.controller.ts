@@ -61,6 +61,17 @@ export class InterviewController {
     return this.interviews.end(user.id, id);
   }
 
+  @Get(':id/report')
+  report(@User() user: CurrentUser, @Param('id', Id) id: string) {
+    return this.interviews.report(user.id, id);
+  }
+
+  @Post(':id/evaluate')
+  @HttpCode(200)
+  evaluate(@User() user: CurrentUser, @Param('id', Id) id: string) {
+    return this.interviews.evaluate(user.id, id);
+  }
+
   @Delete(':id')
   @HttpCode(204)
   remove(@User() user: CurrentUser, @Param('id', Id) id: string) {

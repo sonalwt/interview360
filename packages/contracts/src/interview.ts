@@ -48,3 +48,30 @@ export interface InterviewOptions {
   consented: boolean;
   modes: readonly InterviewConfig['mode'][];
 }
+
+export type Confidence = 'LOW' | 'MEDIUM' | 'HIGH';
+/** Scores are out of 100. Null means there was too little to judge, which is different from zero. */
+export interface InterviewReport {
+  overallScore: number | null;
+  confidence: Confidence;
+  summary: string;
+  simulated: boolean;
+  createdAt: string;
+  strengths: string[];
+  weaknesses: string[];
+  competencies: { name: string; weight: number; score: number | null; confidence: Confidence; evidence: string[] }[];
+  questions: {
+    id: string;
+    question: string;
+    answer: string;
+    competency: string | null;
+    score: number | null;
+    confidence: Confidence;
+    correctPoints: string[];
+    missingPoints: string[];
+    improvements: string[];
+    improvedAnswer: string;
+    idealApproach: string;
+    learningTopics: string[];
+  }[];
+}

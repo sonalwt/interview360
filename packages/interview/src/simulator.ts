@@ -154,6 +154,23 @@ const framework = {
   skills: ['Planning', 'Record keeping', 'Problem solving'],
 };
 
+// Every answer gets the same placeholder score, so nobody can mistake it for a judgement.
+const sampleReview = (answer: string, number: number) => ({
+  number, score: answer.trim().length >= 3 ? 5 : null, confidence: 'LOW',
+  evidence: [answer.trim().slice(0, 80)].filter((quote) => quote.length >= 3),
+  correctPoints: ['Sample point: what the answer got right appears here.'],
+  missingPoints: ['Sample point: what was missing appears here.'],
+  improvements: ['Sample point: one practical improvement appears here.'],
+  improvedAnswer: 'Sample text: an improved version of this answer appears here.',
+  idealApproach: 'Sample text: a strong way to structure this answer appears here.',
+  learningTopics: ['Sample topic'],
+});
+const sampleSummary = {
+  summary: 'This is a sample report from the development simulator. The scores are placeholders and say nothing about the answers.',
+  strengths: ['Sample strength'],
+  weaknesses: ['Sample area to work on'],
+};
+
 /** Follows a fixed script so the product can be developed and tested offline. It never assesses anyone. */
 export class SimulatorProvider implements ModelProvider {
   readonly name = 'simulator';
@@ -165,6 +182,8 @@ export class SimulatorProvider implements ModelProvider {
       'interview.plan': () => planReply(context as Parameters<typeof planReply>[0]),
       'interview.turn': () => turnReply(context as TurnContext),
       'catalog.framework': () => framework,
+      'evaluation.answers': () => ({ reviews: (context as { batch: { answer: string }[] }).batch.map(({ answer }, index) => sampleReview(answer, index + 1)) }),
+      'evaluation.summary': () => sampleSummary,
     };
     const reply = replies[task];
     if (!reply) throw new ModelError('invalid_request', `The simulator has no script for ${task}`);

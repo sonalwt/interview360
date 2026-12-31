@@ -31,10 +31,10 @@ export class AiService {
   }
 
   /** Every attempt is logged against the person and interview it was made for. */
-  runner(userId: string, sessionId: string): ModelRunner {
+  runner(userId: string, sessionId: string, promptVersion = PROMPT_VERSION): ModelRunner {
     return new ModelRunner(this.providers, ({ task, ...usage }) => {
       this.db.aiUsageLog
-        .create({ data: { ...usage, capability: task, userId, sessionId, promptVersion: PROMPT_VERSION } })
+        .create({ data: { ...usage, capability: task, userId, sessionId, promptVersion } })
         .catch((error: unknown) => this.logger.error('Usage could not be recorded', error instanceof Error ? error.stack : undefined));
     });
   }

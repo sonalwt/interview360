@@ -7,6 +7,7 @@ import type { ModelProvider } from '@interview360/ai';
 import { afterAll, beforeAll, beforeEach, expect } from 'vitest';
 import { createApp } from '../src/app.js';
 import type { Mail } from '../src/mailer.js';
+import { startWorker } from '../src/worker.js';
 
 export const WEB = 'http://localhost:3000';
 const PASSWORD = 'correct-horse-battery';
@@ -14,6 +15,7 @@ let app: NestExpressApplication;
 export let db: PrismaClient;
 export let redis: Redis;
 export let base: string;
+export let worker: Awaited<ReturnType<typeof startWorker>>;
 let mails: Mail[] = [];
 
 export async function call(path: string, options: { method?: string; body?: unknown; cookie?: string; origin?: string | null; headers?: Record<string, string> } = {}) {
@@ -73,7 +75,11 @@ export const profile = (ids: Awaited<ReturnType<typeof activeRole>>) => ({
   experienceMonths: 0, experienceLevel: 'FRESHER', hasLedPeople: false, ...ids,
 });
 
-/** Starts the API for one test file. Files run in parallel, so each needs its own Redis database. */
+const sendMail = async (mail: Mail) => {
+  mails.push(mail);
+};
+
+/** Starts the API and worker for one test file. Files run in parallel, so each needs its own Redis database. */
 export function useApi(redisDb: number, models?: ModelProvider[]) {
   beforeAll(async () => {
     const redisUrl = new URL(process.env.REDIS_URL ?? '');
@@ -84,16 +90,20 @@ export function useApi(redisDb: number, models?: ModelProvider[]) {
     });
     db = createPrismaClient(config.DATABASE_URL, 3);
     redis = new Redis(config.REDIS_URL);
-    app = await createApp(config, async (mail) => { mails.push(mail); }, models);
+    app = await createApp(config, { sendMail, ...(models ? { models } : {}) });
+    worker = await startWorker(config, { sendMail, ...(models ? { models } : {}) });
     await app.listen(0, '127.0.0.1');
     base = `http://127.0.0.1:${(app.getHttpServer().address() as { port: number }).port}`;
   });
   beforeEach(async () => {
     mails = [];
-    await redis.flushdb();
+    const keys = await redis.keys('limit:*');
+    if (keys.length > 0) await redis.del(keys);
   });
   afterAll(async () => {
+    await worker?.close();
     await app?.close();
+    await redis?.flushdb();
     await db?.$disconnect();
     await redis?.quit();
   });

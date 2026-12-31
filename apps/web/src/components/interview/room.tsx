@@ -9,6 +9,7 @@ import { cn } from '@/lib/cn';
 import { Button, Notice, Skeleton, Textarea } from '../ui';
 import { Confirm } from './confirm';
 import { Markdown } from './markdown';
+import { Report } from './report';
 import { useAnswer, useClock, useInterview } from './use-interview';
 
 // Sent in the interview's language, which can differ from the language of the page.
@@ -82,7 +83,14 @@ function Session({ view, actions }: { view: InterviewView; actions: Actions }) {
     if (active && (count > 1 || sending)) bottom.current?.scrollIntoView({ block: 'end' });
   }, [active, count, sending]);
   const clock = `${Math.floor(remaining / 60)}:${String(remaining % 60).padStart(2, '0')}`;
-  const { end, remove } = actions;
+  const { end, evaluate, remove } = actions;
+  const conversation = (
+    <div role="log" aria-label={t('room.conversation')} className="py-8"><ol className="grid gap-8">
+      {view.messages.map((message, index) => <Message key={message.sequence} message={message} lang={view.language.toLowerCase()} current={active && !sending && index === count - 1} />)}
+      {sending && <Message message={{ speaker: 'CANDIDATE', text: sending, feedback: null, hint: null }} lang="" current={false} />}
+      {sending && <li className="flex items-center gap-3 border-l-4 border-marigold py-1 pl-5 text-muted"><span aria-hidden className="size-2.5 animate-pulse rounded-full bg-marigold" />{t('room.thinking')}</li>}
+    </ol></div>
+  );
 
   return (
     <>
@@ -93,8 +101,22 @@ function Session({ view, actions }: { view: InterviewView; actions: Actions }) {
           <Button variant="outline" className="shrink-0 px-4" onClick={() => setAsking('end')}>{t('room.end')}</Button>
         </div>
       ) : (
-        <div className="grid justify-items-start gap-5 py-8">
-          <Notice>{t('room.finished')}</Notice>
+        <div className="grid gap-8 py-8">
+          {view.status === 'EVALUATING' && <Notice>{t('room.evaluating')}</Notice>}
+          {view.status === 'ABANDONED' && <Notice>{t('room.finished')}</Notice>}
+          {view.status === 'FAILED' && (
+            <div className="grid justify-items-start gap-4">
+              <Notice tone="error">{t('room.evaluationFailed')}</Notice>
+              <Button variant="outline" busy={evaluate.isPending} onClick={() => evaluate.mutate()}>{t('errors.retry')}</Button>
+            </div>
+          )}
+          {view.status === 'COMPLETED' && <Report id={view.id} lang={view.language.toLowerCase()} />}
+          {count > 0 && (
+            <details className="border-y border-line">
+              <summary className="min-h-11 cursor-pointer py-3 font-semibold text-pine">{t('report.conversation')}</summary>
+              {conversation}
+            </details>
+          )}
           <div className="flex flex-wrap gap-3">
             <Button asChild><Link href="/interviews/new">{t('room.again')}</Link></Button>
             <Button variant="outline" onClick={() => setAsking('delete')}>{t('room.delete')}</Button>
@@ -102,11 +124,7 @@ function Session({ view, actions }: { view: InterviewView; actions: Actions }) {
         </div>
       )}
 
-      <div role="log" aria-label={t('room.conversation')} className="py-8"><ol className="grid gap-8">
-        {view.messages.map((message, index) => <Message key={message.sequence} message={message} lang={view.language.toLowerCase()} current={active && !sending && index === count - 1} />)}
-        {sending && <Message message={{ speaker: 'CANDIDATE', text: sending, feedback: null, hint: null }} lang="" current={false} />}
-        {sending && <li className="flex items-center gap-3 border-l-4 border-marigold py-1 pl-5 text-muted"><span aria-hidden className="size-2.5 animate-pulse rounded-full bg-marigold" />{t('room.thinking')}</li>}
-      </ol></div>
+      {active && conversation}
       {active && questionId && (
         <div className="sticky bottom-0 -mx-5 grid gap-3 border-t border-line bg-paper px-5 py-4">
           {!online && <Notice tone="error">{t('room.offline')}</Notice>}

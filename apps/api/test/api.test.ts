@@ -65,6 +65,7 @@ describe('access control', () => {
       ['POST', '/v1/catalog/custom-roles'], ['GET', '/v1/admin/catalog/custom-roles'], ['POST', `/v1/admin/catalog/custom-roles/${id}/review`],
       ['GET', '/v1/interviews/options'], ['GET', '/v1/interviews'], ['POST', '/v1/interviews'], ['GET', `/v1/interviews/${id}`], ['DELETE', `/v1/interviews/${id}`],
       ['POST', `/v1/interviews/${id}/start`], ['POST', `/v1/interviews/${id}/answers`], ['POST', `/v1/interviews/${id}/heartbeat`], ['POST', `/v1/interviews/${id}/end`],
+      ['GET', `/v1/interviews/${id}/report`], ['POST', `/v1/interviews/${id}/evaluate`],
       ['GET', '/v1/interview-templates'], ['POST', '/v1/interview-templates'], ['DELETE', `/v1/interview-templates/${id}`],
     ];
     for (const [method, path] of routes) expect((await call(path, { method })).status, `${method} ${path}`).toBe(401);

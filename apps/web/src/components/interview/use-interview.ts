@@ -32,13 +32,14 @@ export function useInterview(id: string) {
   const queries = useQueryClient();
   const key = ['interview', id];
   const path = `/v1/interviews/${id}`;
-  const query = useQuery({ queryKey: key, queryFn: () => api<InterviewView>(path), refetchOnWindowFocus: false });
+  const query = useQuery({ queryKey: key, queryFn: () => api<InterviewView>(path), refetchOnWindowFocus: false, refetchInterval: ({ state }) => (state.data?.status === 'EVALUATING' ? 3_000 : false) });
   const update = (view: InterviewView) => {
     queries.setQueryData(key, view);
     void queries.invalidateQueries({ queryKey: ['interviews'] });
   };
   const start = useMutation({ mutationFn: () => api<InterviewView>(`${path}/start`, { body: {}, timeoutMs: 150_000 }), onSuccess: update });
   const end = useMutation({ mutationFn: () => api<InterviewView>(`${path}/end`, { body: {} }), onSuccess: update });
+  const evaluate = useMutation({ mutationFn: () => api<InterviewView>(`${path}/evaluate`, { body: {} }), onSuccess: update });
   const remove = useMutation({
     mutationFn: () => api(path, { method: 'DELETE' }),
     onSuccess: () => {
@@ -46,7 +47,7 @@ export function useInterview(id: string) {
       return queries.invalidateQueries({ queryKey: ['interviews'] });
     },
   });
-  return { query, start, end, remove, update };
+  return { query, start, end, evaluate, remove, update };
 }
 
 /** Keeps the unsent answer across reloads. Its id stays the same on every retry, so the server counts it once. */

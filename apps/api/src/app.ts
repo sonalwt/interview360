@@ -19,26 +19,31 @@ import { HealthController } from './health/health.controller.js';
 import { PublicController } from './health/public.controller.js';
 import { InterviewController, TemplateController } from './interview/interview.controller.js';
 import { InterviewService } from './interview/interview.service.js';
-import { createMailer, type SendMail } from './mailer.js';
+import { JobQueue } from './jobs/queue.js';
+import type { SendMail } from './mailer.js';
 import { ProfileController } from './profile/profile.controller.js';
-import { AUTH, CONFIG, DB, LIMITER, MODEL_PROVIDERS, REDIS } from './tokens.js';
+import { AUTH, CONFIG, DB, JOBS, LIMITER, MODEL_PROVIDERS, REDIS } from './tokens.js';
 
 @Injectable()
 class Connections implements OnApplicationShutdown {
-  constructor(@Inject(DB) private readonly db: PrismaClient, @Inject(REDIS) private readonly redis: Redis) {}
+  constructor(@Inject(DB) private readonly db: PrismaClient, @Inject(REDIS) private readonly redis: Redis, @Inject(JOBS) private readonly jobs: JobQueue) {}
 
   async onApplicationShutdown() {
+    await this.jobs.close().catch(() => undefined);
     await Promise.allSettled([this.db.$disconnect(), this.redis.quit()]);
   }
 }
 
+export interface AppOverrides { sendMail?: SendMail; models?: ModelProvider[] }
+
 @Module({})
 class AppModule {
-  static create(config: AppConfig, sendMail: SendMail, models: ModelProvider[]): DynamicModule {
+  static create(config: AppConfig, { sendMail, models = createProviders(config) }: AppOverrides): DynamicModule {
     const db = createPrismaClient(config.DATABASE_URL);
     const redis = new Redis(config.REDIS_URL, { maxRetriesPerRequest: 2, connectTimeout: 5_000, commandTimeout: 3_000 });
     redis.on('error', (error: Error) => console.error(`Redis: ${error.message}`));
     const limiter = new RateLimiter(redis);
+    const jobs = new JobQueue(redis);
     return {
       module: AppModule,
       controllers: [HealthController, PublicController, ProfileController, CatalogController, CatalogAdminController, InterviewController, TemplateController],
@@ -47,8 +52,9 @@ class AppModule {
         { provide: DB, useValue: db },
         { provide: REDIS, useValue: redis },
         { provide: LIMITER, useValue: limiter },
+        { provide: JOBS, useValue: jobs },
         { provide: MODEL_PROVIDERS, useValue: models },
-        { provide: AUTH, useValue: createAuth(config, db, limiter, sendMail) },
+        { provide: AUTH, useValue: createAuth(config, db, limiter, sendMail ?? jobs.mail) },
         { provide: APP_GUARD, useClass: AccessGuard },
         { provide: APP_FILTER, useClass: ErrorFilter },
         CatalogService,
@@ -60,8 +66,8 @@ class AppModule {
   }
 }
 
-export async function createApp(config: AppConfig, sendMail: SendMail = createMailer(config), models: ModelProvider[] = createProviders(config)) {
-  const app = await NestFactory.create<NestExpressApplication>(AppModule.create(config, sendMail, models), {
+export async function createApp(config: AppConfig, overrides: AppOverrides = {}) {
+  const app = await NestFactory.create<NestExpressApplication>(AppModule.create(config, overrides), {
     bodyParser: false,
     logger: config.NODE_ENV === 'test' ? ['error', 'fatal'] : ['log', 'warn', 'error', 'fatal'],
   });
