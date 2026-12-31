@@ -39,6 +39,9 @@ jobs:
         image: redis:8-alpine@sha256:7c001f908c1ff6b7cb87fabf75dce17abea4de0f4a4a1e26d94a43a7c2a4ddb2
         ports: ['6381:6379']
         options: --health-cmd "redis-cli ping" --health-interval 3s --health-timeout 3s --health-retries 20
+      mailpit:
+        image: axllent/mailpit:latest@sha256:1f1a10999bb1ff72519f4d2693b1e08d878dd90f3beeb6abb5ecf1889f960721
+        ports: ['1025:1025', '8025:8025']
     env:
       DATABASE_URL: postgresql://ci:ci@localhost:5434/interview360
       REDIS_URL: redis://localhost:6381
@@ -57,3 +60,10 @@ jobs:
       - run: pnpm typecheck
       - run: pnpm test
       - run: pnpm build
+      - run: pnpm --filter @interview360/e2e exec playwright install --with-deps chromium
+      - run: pnpm --filter @interview360/e2e e2e
+        env:
+          AUTH_SECRET: ci-only-secret-value-that-is-not-used-elsewhere
+          SMTP_HOST: 127.0.0.1
+          SMTP_PORT: 1025
+          MAIL_FROM: CI <ci@example.test>

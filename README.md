@@ -16,6 +16,8 @@ pnpm build
 pnpm --filter @interview360/db seed
 ```
 
+Then start the app with `pnpm dev` and open http://localhost:3000.
+
 | Service | Address |
 |---|---|
 | PostgreSQL | `localhost:5434` |
@@ -29,4 +31,5 @@ pnpm lint
 pnpm typecheck
 pnpm test
 pnpm audit:deps
+pnpm e2e
 ```

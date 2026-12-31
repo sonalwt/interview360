@@ -14,6 +14,7 @@ import { AccessGuard } from './common/access.js';
 import { ErrorFilter, requestContext, requireTrustedOrigin } from './common/http.js';
 import { RateLimiter } from './common/rate-limiter.js';
 import { HealthController } from './health/health.controller.js';
+import { PublicController } from './health/public.controller.js';
 import { createMailer, type SendMail } from './mailer.js';
 import { ProfileController } from './profile/profile.controller.js';
 import { AUTH, CONFIG, DB, LIMITER, REDIS } from './tokens.js';
@@ -36,7 +37,7 @@ class AppModule {
     const limiter = new RateLimiter(redis);
     return {
       module: AppModule,
-      controllers: [HealthController, ProfileController, CatalogController, CatalogAdminController],
+      controllers: [HealthController, PublicController, ProfileController, CatalogController, CatalogAdminController],
       providers: [
         { provide: CONFIG, useValue: config },
         { provide: DB, useValue: db },

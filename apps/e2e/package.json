@@ -1,0 +1,15 @@
+{
+  "name": "@interview360/e2e",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": { "e2e": "node run.mjs", "typecheck": "tsc --noEmit" },
+  "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
+    "@interview360/db": "workspace:*",
+    "@playwright/test": "1.66.1",
+    "@types/node": "24.10.1",
+    "ioredis": "6.2.0",
+    "typescript": "6.0.3"
+  }
+}

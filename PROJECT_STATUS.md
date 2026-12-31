@@ -8,10 +8,10 @@ Integration states: **Verified** (tested against the real service), **Built, not
 - Seed catalogue: 38 industries, 48 roles, 158 skills, seniority-based competency weights, 16 starter questions
 
 - Phase 2, API: registration, email verification, sign-in, password reset, roles, catalogue, custom roles with review, profile and consents
+- Phase 1 and 2, web: design system (light and dark), home, sign-up, sign-in, password reset, onboarding with custom roles, dashboard shell, in English, Hindi and Marathi
 
 ## Remaining
-- Phase 2: web app, onboarding screens, Google sign-in check, account deletion and data export
-- Phase 1: design system
+- Phase 2: Google sign-in check, account deletion and data export
 - Phases 2-9
 
 ## Architecture decisions
@@ -23,6 +23,8 @@ Integration states: **Verified** (tested against the real service), **Built, not
 - Credit ledger rows are immutable in the database, and balances cannot go negative.
 - Every API route is private unless marked public. Role and suspension are read from the database on each request.
 - Custom catalogue entries stay private to their creator until approved.
+
+- Colour: deep pine for the interface, neutrals tinted towards it, marigold for one key action per screen. Type: Anek Latin with Anek Devanagari, a matched family covering all three languages.
 
 ## Integrations
 | Integration | State | Needed |
@@ -38,14 +40,15 @@ Integration states: **Verified** (tested against the real service), **Built, not
 - Custom roles have no competency weights until AI framework generation is added in Phase 3.
 - Account emails are sent directly by the API and are not retried after a mail server failure. They move to the retrying job queue in Phase 4.
 - Use `127.0.0.1`, not `localhost`, for a local mail server: the mail library's DNS lookup of `localhost` can time out.
+- Hindi and Marathi interface text needs review by fluent speakers. Catalogue names are in English only.
 - Browser speech quality in Hindi and Marathi is unconfirmed.
 
 ## Test results
-- Configuration: 9 unit tests pass. Contracts: 23 unit tests pass. API: 16 integration tests pass against PostgreSQL and Redis.
+- Configuration: 9 unit tests pass. Contracts: 23 unit tests pass. API: 16 integration tests pass against PostgreSQL and Redis. Browser: 2 journeys pass on desktop and phone sizes, including automated WCAG 2.2 AA checks.
 - Database: constraint, ledger and single-subscription rules checked manually against PostgreSQL 18. Automated tests are still to be added.
 
 ## Deployment
 Not deployed. Hosting is undecided.
 
 ## Next
-Design system, then the sign-up and onboarding screens.
+AI provider layer and interview engine (Phase 3).

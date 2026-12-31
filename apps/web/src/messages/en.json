@@ -1,0 +1,176 @@
+{
+  "nav": {
+    "language": "Language",
+    "theme": "Switch between light and dark",
+    "skip": "Skip to content"
+  },
+  "home": {
+    "login": "Sign in",
+    "title": "Practise with an interviewer who listens",
+    "intro": "Every question follows from your last answer, your role and your real experience. Interviews are being built now. You can create your account and profile today.",
+    "start": "Create your account",
+    "interviewer": "Interviewer",
+    "candidate": "Candidate",
+    "example": {
+      "question": "Tell me about a project you worked on in your final year.",
+      "answer": "We built an attendance app. <cue>It was too slow at first</cue>, but we fixed it before the demo.",
+      "followUp": "How did you find out what was making it slow?",
+      "caption": "An example of a follow-up. The underlined words prompted the next question."
+    },
+    "levels": {
+      "title": "The same role, a different conversation",
+      "fresher": {
+        "name": "Students and freshers",
+        "text": "Fundamentals, academic projects and how you learn. You are never asked about jobs you have not had."
+      },
+      "experienced": {
+        "name": "Experienced professionals",
+        "text": "Your own contribution, the decisions you made and results you can measure."
+      },
+      "leader": {
+        "name": "Managers and leaders",
+        "text": "Strategy, people, budgets and choices made with incomplete information."
+      }
+    },
+    "disclaimer": "Scores will be AI-generated practice assessments. They are not hiring decisions or predictions of selection."
+  },
+  "auth": {
+    "name": "Full name",
+    "email": "Email address",
+    "password": "Password",
+    "passwordHint": "At least 10 characters. A few unrelated words work well.",
+    "google": "Continue with Google",
+    "login": {
+      "title": "Welcome back",
+      "intro": "Sign in to continue your practice.",
+      "submit": "Sign in",
+      "forgot": "Forgot password?",
+      "register": "Create an account"
+    },
+    "register": {
+      "title": "Create your account",
+      "intro": "We will send a link to confirm your email address.",
+      "adult": "I am 18 or older.",
+      "submit": "Create account",
+      "login": "I already have an account",
+      "sentTitle": "Check your email",
+      "sent": "We sent a link to {email}. Open it to confirm your address. It works for 24 hours."
+    },
+    "forgot": {
+      "title": "Reset your password",
+      "intro": "Enter your email address and we will send you a reset link.",
+      "submit": "Send reset link",
+      "sent": "If this address has an account, a reset link is on its way. It works for 30 minutes."
+    },
+    "reset": {
+      "title": "Choose a new password",
+      "intro": "You will be signed out on every device.",
+      "password": "New password",
+      "submit": "Save new password",
+      "done": "Your password has been changed.",
+      "again": "Get a new link"
+    },
+    "errors": {
+      "network": "We could not reach the server. Check your connection and try again.",
+      "tooMany": "Too many attempts. Please wait a minute and try again.",
+      "unverified": "Please confirm your email address first. We have sent you a new link.",
+      "credentials": "That email and password do not match.",
+      "expired": "This link has expired or was already used.",
+      "generic": "Something went wrong. Please try again.",
+      "name": "Enter your name.",
+      "email": "Enter a valid email address.",
+      "password": "Use between 10 and 128 characters.",
+      "passwordMissing": "Enter your password.",
+      "adult": "You must be 18 or older to use this service."
+    }
+  },
+  "account": {
+    "signOut": "Sign out",
+    "signOutFailed": "Sign-out failed. Please try again.",
+    "loadFailed": "We could not load your account.",
+    "retry": "Try again",
+    "loading": "Loading"
+  },
+  "onboarding": {
+    "title": "Tell us who we are interviewing",
+    "editTitle": "Edit your profile",
+    "intro": "Your answers decide which questions you get and how they are assessed.",
+    "choose": "Choose one",
+    "optional": "Optional",
+    "retry": "Try again",
+    "loadFailed": "We could not load the list of roles.",
+    "submit": "Save profile",
+    "role": {
+      "title": "The role",
+      "industry": "Industry",
+      "role": "Job role"
+    },
+    "custom": {
+      "open": "My role is not listed",
+      "title": "Add your role",
+      "intro": "You can use it straight away. Others will see it only after we review it.",
+      "industryName": "Industry",
+      "domainName": "Domain",
+      "specialisationName": "Specialisation",
+      "roleName": "Job role",
+      "submit": "Add role",
+      "failed": "We could not add this role. Check the names and try again."
+    },
+    "experience": {
+      "title": "Your experience",
+      "years": "Years",
+      "months": "Months",
+      "level": "Career level",
+      "levelHint": "We suggest a level from your years. Change it if your responsibilities say otherwise.",
+      "led": "I have managed or led people.",
+      "responsibilities": "Main responsibilities",
+      "skills": "Skills",
+      "skillsHint": "Separate them with commas."
+    },
+    "preferences": {
+      "title": "Preferences",
+      "language": "Interview language",
+      "languageHint": "This can differ from the language of this site.",
+      "country": "Country",
+      "adult": "I confirm that I am 18 or older."
+    },
+    "languages": {
+      "EN": "English",
+      "HI": "Hindi",
+      "MR": "Marathi"
+    },
+    "errors": {
+      "choose": "Choose one from the list.",
+      "level": "This level does not match your years of experience.",
+      "long": "Use at most 2,000 characters.",
+      "skills": "Use at most 50 skills of up to 60 characters each.",
+      "adult": "You must be 18 or older to use this service.",
+      "network": "We could not reach the server. Your answers are still here, so try again.",
+      "save": "We could not save your profile. Check your answers and try again."
+    },
+    "levels": {
+      "STUDENT": "Student or intern",
+      "FRESHER": "Fresher, no professional experience",
+      "ENTRY": "Entry level, 0 to 2 years",
+      "JUNIOR": "Junior, 2 to 4 years",
+      "MID": "Mid-level, 4 to 7 years",
+      "SENIOR": "Senior, 7 to 12 years",
+      "LEAD": "Lead or principal, 12+ years",
+      "MANAGER": "Manager",
+      "SENIOR_MANAGER": "Senior manager",
+      "DIRECTOR": "Director",
+      "EXECUTIVE": "Executive or CXO",
+      "CAREER_SWITCHER": "Changing careers",
+      "RETURNING": "Returning after a career break"
+    }
+  },
+  "dashboard": {
+    "welcome": "Hello, {name}",
+    "ready": "Your profile is ready. Interviews are not available yet; they are the next part being built.",
+    "role": "Job role",
+    "industry": "Industry",
+    "level": "Career level",
+    "language": "Interview language",
+    "edit": "Edit profile"
+  }
+}

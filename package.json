@@ -15,7 +15,8 @@
     "services:up": "docker compose --env-file .env -f infra/compose/dev.yml up -d --wait",
     "services:down": "docker compose --env-file .env -f infra/compose/dev.yml down",
     "env:init": "node infra/init-env.mjs",
-    "audit:deps": "pnpm audit --prod --audit-level=high"
+    "audit:deps": "pnpm audit --prod --audit-level=high",
+    "e2e": "turbo run build && pnpm --filter @interview360/e2e e2e"
   },
   "devDependencies": {
     "turbo": "2.11.19",
