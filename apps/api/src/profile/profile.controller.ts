@@ -20,7 +20,9 @@ export class ProfileController {
 
   @Get('me')
   async me(@User() user: CurrentUser) {
-    const profile = await this.db.userProfile.findUnique({ where: { userId: user.id } });
+    const profile = await this.db.userProfile.findUnique({
+      where: { userId: user.id }, include: { jobRole: { select: { name: true } }, industry: { select: { name: true } } },
+    });
     return { ...user, onboarded: Boolean(profile?.onboardedAt), profile };
   }
 

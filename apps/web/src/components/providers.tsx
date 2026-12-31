@@ -14,6 +14,7 @@ export interface Me {
     country: string; uiLanguage: Language; interviewLanguage: Language; skills: string[]; experienceMonths: number;
     experienceLevel: ExperienceLevel; hasLedPeople: boolean; responsibilities: string | null;
     industryId: string | null; specialisationId: string | null; jobRoleId: string | null;
+    jobRole: { name: string } | null; industry: { name: string } | null;
   };
 }
 

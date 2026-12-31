@@ -7,7 +7,7 @@
   "home": {
     "login": "Sign in",
     "title": "Practise with an interviewer who listens",
-    "intro": "Every question follows from your last answer, your role and your real experience. Interviews are being built now. You can create your account and profile today.",
+    "intro": "Every question follows from your last answer, your role and your real experience. Practise by chat today. Voice and video interviews are being built.",
     "start": "Create your account",
     "interviewer": "Interviewer",
     "candidate": "Candidate",
@@ -166,11 +166,141 @@
   },
   "dashboard": {
     "welcome": "Hello, {name}",
-    "ready": "Your profile is ready. Interviews are not available yet; they are the next part being built.",
+    "ready": "Your profile decides which questions you get. Start whenever you are ready.",
     "role": "Job role",
     "industry": "Industry",
     "level": "Career level",
     "language": "Interview language",
-    "edit": "Edit profile"
+    "edit": "Edit profile",
+    "start": "Set up an interview",
+    "recent": "Recent interviews",
+    "all": "See all interviews"
+  },
+  "interview": {
+    "setup": {
+      "title": "Set up your interview",
+      "intro": "This is a written interview. You get one question at a time and can answer at your own pace.",
+      "saved": "Use a saved setup",
+      "none": "Start fresh",
+      "role": "Job role",
+      "changeRole": "Choose another role",
+      "search": "Search roles or skills",
+      "noRoles": "No roles match. You can add your own role in your profile.",
+      "company": "Target company",
+      "optional": "Optional",
+      "type": "Interview type",
+      "duration": "Duration",
+      "minutes": "{count} minutes",
+      "multiRound": "A multi-round interview needs at least 30 minutes.",
+      "difficulty": "Difficulty",
+      "style": "Interviewer",
+      "language": "Interview language",
+      "mode": "How do you want to practise?",
+      "consent": "I agree that my answers and profile are processed by an AI service to run this interview. My name and contact details are removed first where they can be detected.",
+      "provider": "AI service: {name}",
+      "saveAs": "Save this setup",
+      "saveName": "Name for this setup",
+      "save": "Save",
+      "savedDone": "Setup saved.",
+      "submit": "Continue"
+    },
+    "modes": {
+      "PRACTICE": {
+        "name": "Practice",
+        "text": "Short feedback after each answer and hints when they help."
+      },
+      "SIMULATION": {
+        "name": "Real simulation",
+        "text": "No hints and no feedback until the interview is over."
+      }
+    },
+    "types": {
+      "HR": "HR",
+      "TECHNICAL": "Technical",
+      "BEHAVIOURAL": "Behavioural",
+      "MANAGERIAL": "Managerial",
+      "LEADERSHIP": "Leadership",
+      "SITUATIONAL": "Situational",
+      "CASE_STUDY": "Case study",
+      "CODING": "Coding",
+      "DOMAIN": "Domain knowledge",
+      "STRESS": "Stress, always professional",
+      "FINAL": "Final round",
+      "MULTI_ROUND": "Several rounds"
+    },
+    "difficulties": {
+      "ADAPTIVE": "Adapts to your answers",
+      "BEGINNER": "Beginner",
+      "INTERMEDIATE": "Intermediate",
+      "ADVANCED": "Advanced",
+      "EXPERT": "Expert"
+    },
+    "styles": {
+      "FRIENDLY": "Friendly",
+      "FORMAL": "Formal",
+      "ANALYTICAL": "Analytical",
+      "TECHNICAL": "Technical",
+      "CHALLENGING": "Challenging"
+    },
+    "status": {
+      "PLANNING": "Not started",
+      "READY": "Ready",
+      "IN_PROGRESS": "In progress",
+      "INTERRUPTED": "Interrupted",
+      "EVALUATING": "Being assessed",
+      "COMPLETED": "Completed",
+      "ABANDONED": "Ended without answers",
+      "FAILED": "Could not finish"
+    },
+    "room": {
+      "simulated": "Development simulation. The questions follow a fixed script and your answers are not assessed.",
+      "readyTitle": "Ready when you are",
+      "readyText": "The clock starts with the first question. If you lose your connection, come back to this page and carry on.",
+      "begin": "Begin interview",
+      "preparing": "Preparing your questions. This can take up to a minute.",
+      "startFailed": "The interviewer could not start. Please try again.",
+      "conversation": "Conversation",
+      "interviewer": "Interviewer",
+      "you": "You",
+      "timeLeft": "Time left",
+      "timeUp": "Time is up. Send your final answer to finish.",
+      "round": "Round {position} of {total}: {type}",
+      "answer": "Your answer",
+      "answerHint": "Markdown, code blocks and tables work. Press Ctrl+Enter to send.",
+      "send": "Send answer",
+      "explain": "Ask to explain",
+      "thinking": "The interviewer is considering your answer",
+      "feedback": "Feedback",
+      "hint": "Hint",
+      "offline": "Connection lost. Your answer is kept here and the clock is paused. We are reconnecting.",
+      "sendFailed": "Your answer was not sent. It is still here, so please try again.",
+      "unavailable": "The interviewer could not respond. Your answer is still here, so please try again in a moment.",
+      "providerChanged": "This interview was started in a different mode and cannot continue. Please begin a new one.",
+      "end": "End interview",
+      "endTitle": "End this interview?",
+      "endText": "You cannot continue it afterwards. The conversation so far is kept.",
+      "keep": "Keep going",
+      "finished": "This interview is over. Scored reports are not available yet; you can read the conversation below.",
+      "again": "Set up another interview",
+      "delete": "Delete interview",
+      "deleteTitle": "Delete this interview?",
+      "deleteText": "The conversation is removed permanently.",
+      "cancel": "Cancel",
+      "notFound": "We could not find this interview."
+    },
+    "history": {
+      "title": "Your interviews",
+      "empty": "You have not done any interviews yet.",
+      "more": "Show more",
+      "simulated": "Scripted test"
+    },
+    "errors": {
+      "load": "We could not load this page.",
+      "retry": "Try again",
+      "action": "That did not work. Please try again.",
+      "tooMany": "You have started several interviews recently. Please try again later.",
+      "consent": "Please agree before you continue.",
+      "role": "Choose a role first."
+    }
   }
 }
