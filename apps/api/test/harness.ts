@@ -21,6 +21,7 @@ export let base: string;
 export const storage = mkdtempSync(join(tmpdir(), 'i360-test-'));
 export let worker: Awaited<ReturnType<typeof startWorker>>;
 let mails: Mail[] = [];
+export const sent = () => mails;
 
 export async function call(path: string, options: { method?: string; body?: unknown; cookie?: string; origin?: string | null; headers?: Record<string, string> } = {}) {
   const { method = options.body === undefined ? 'GET' : 'POST', body, cookie, origin = WEB, headers } = options;

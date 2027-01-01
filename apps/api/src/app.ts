@@ -8,6 +8,8 @@ import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import { toNodeHandler } from 'better-auth/node';
 import helmet from 'helmet';
 import { Redis } from 'ioredis';
+import { AccountController } from './account/account.controller.js';
+import { AccountService } from './account/account.service.js';
 import { AiService, createProviders } from './ai/ai.service.js';
 import { type Auth, createAuth } from './auth.js';
 import { CatalogAdminController, CatalogController } from './catalog/catalog.controller.js';
@@ -26,7 +28,7 @@ import { InterviewService } from './interview/interview.service.js';
 import { JobQueue } from './jobs/queue.js';
 import type { SendMail } from './mailer.js';
 import { ProfileController } from './profile/profile.controller.js';
-import { AUTH, CONFIG, DB, FILES, JOBS, LIMITER, MODEL_PROVIDERS, REDIS } from './tokens.js';
+import { AUTH, CONFIG, DB, FILES, JOBS, LIMITER, MAIL, MODEL_PROVIDERS, REDIS } from './tokens.js';
 
 @Injectable()
 class Connections implements OnApplicationShutdown {
@@ -48,9 +50,10 @@ class AppModule {
     redis.on('error', (error: Error) => console.error(`Redis: ${error.message}`));
     const limiter = new RateLimiter(redis);
     const jobs = new JobQueue(redis);
+    const mail = sendMail ?? jobs.mail;
     return {
       module: AppModule,
-      controllers: [HealthController, PublicController, ProfileController, CatalogController, CatalogAdminController, InterviewController, TemplateController, ResumeController, JobDescriptionController],
+      controllers: [HealthController, PublicController, ProfileController, CatalogController, CatalogAdminController, InterviewController, TemplateController, ResumeController, JobDescriptionController, AccountController],
       providers: [
         { provide: CONFIG, useValue: config },
         { provide: DB, useValue: db },
@@ -59,7 +62,8 @@ class AppModule {
         { provide: FILES, useValue: new FileStore(config.STORAGE_DIR, config.AUTH_SECRET) },
         { provide: JOBS, useValue: jobs },
         { provide: MODEL_PROVIDERS, useValue: models },
-        { provide: AUTH, useValue: createAuth(config, db, limiter, sendMail ?? jobs.mail) },
+        { provide: AUTH, useValue: createAuth(config, db, limiter, mail) },
+        { provide: MAIL, useValue: mail },
         { provide: APP_GUARD, useClass: AccessGuard },
         { provide: APP_FILTER, useClass: ErrorFilter },
         CatalogService,
@@ -67,6 +71,7 @@ class AppModule {
         InterviewService,
         DocumentService,
         ReportService,
+        AccountService,
         Connections,
       ],
     };

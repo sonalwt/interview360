@@ -8,7 +8,7 @@ import type { ReactNode } from 'react';
 import { localeNames, locales } from '@/i18n/locales';
 import { useClient } from './providers';
 
-export function Header({ children }: { children?: ReactNode }) {
+export function Header({ links, children }: { links?: ReactNode; children?: ReactNode }) {
   const t = useTranslations('nav');
   const locale = useLocale();
   const router = useRouter();
@@ -18,6 +18,7 @@ export function Header({ children }: { children?: ReactNode }) {
     <header className="border-b border-line">
       <div className="mx-auto flex max-w-6xl items-center gap-1 px-5 py-3 sm:gap-3">
         <Link href="/" className="mr-auto min-w-0 text-lg font-bold leading-tight tracking-tight">{settings.appName}</Link>
+        {links}
         <select
           aria-label={t('language')}
           value={locale}

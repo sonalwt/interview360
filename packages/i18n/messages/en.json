@@ -5,7 +5,6 @@
     "skip": "Skip to content"
   },
   "home": {
-    "login": "Sign in",
     "title": "Practise with an interviewer who listens",
     "intro": "Every question follows from your last answer, your role and your real experience. Practise by chat today. Voice and video interviews are being built.",
     "start": "Create your account",
@@ -54,7 +53,8 @@
       "submit": "Create account",
       "login": "I already have an account",
       "sentTitle": "Check your email",
-      "sent": "We sent a link to {email}. Open it to confirm your address. It works for 24 hours."
+      "sent": "We sent a link to {email}. Open it to confirm your address. It works for 24 hours.",
+      "terms": "By creating an account you accept the <terms>terms of use</terms> and <privacy>privacy notice</privacy>."
     },
     "forgot": {
       "title": "Reset your password",
@@ -94,7 +94,8 @@
     "nav": {
       "home": "Home",
       "interviews": "Interviews",
-      "documents": "Documents"
+      "documents": "Documents",
+      "settings": "Settings"
     }
   },
   "onboarding": {
@@ -434,6 +435,250 @@
       "experience": "Experience asked for",
       "none": "None",
       "practise": "Practise for this job"
+    }
+  },
+  "site": {
+    "nav": {
+      "main": "Main",
+      "menu": "Menu",
+      "features": "Features",
+      "how": "How it works",
+      "pricing": "Pricing",
+      "faq": "Questions",
+      "about": "About",
+      "contact": "Contact",
+      "privacy": "Privacy",
+      "terms": "Terms",
+      "signIn": "Sign in"
+    },
+    "features": {
+      "title": "Practice that follows your answers",
+      "intro": "The interviewer plans around your role, listens to what you say and asks about it.",
+      "now": "Available now",
+      "next": "Being built",
+      "nextIntro": "These are not available yet.",
+      "available": [
+        {
+          "title": "Interviews by chat",
+          "text": "One question at a time, with follow-ups that depend on your last answer. You can ask for a question to be explained."
+        },
+        {
+          "title": "Your role, or a new one",
+          "text": "Choose from 38 industries, or add your own role. Each role has its own skills and weights."
+        },
+        {
+          "title": "Fair to freshers",
+          "text": "If you have not worked yet, you get questions about fundamentals, projects and learning. You are not asked about past jobs."
+        },
+        {
+          "title": "Resume and job description",
+          "text": "Check what we read from your resume, then get questions about it. Compare a job description with your own background."
+        },
+        {
+          "title": "Practice or simulation",
+          "text": "Practice mode gives hints and short feedback. Simulation mode saves everything for the end, like a real interview."
+        },
+        {
+          "title": "Reports with evidence",
+          "text": "Scores quote your own words. If there was too little to judge, the report says so. You can download it as a PDF."
+        },
+        {
+          "title": "English, Hindi and Marathi",
+          "text": "Choose the interview language separately from the language of the site."
+        }
+      ],
+      "planned": [
+        {
+          "title": "Voice and video interviews",
+          "text": "Speak with an animated interviewer, with captions and an optional camera preview that stays on your device."
+        },
+        {
+          "title": "Coding interviews",
+          "text": "Write and run code against tests in a separate, isolated environment."
+        },
+        {
+          "title": "Improvement plans",
+          "text": "7-day and 30-day plans built from your reports, with progress over time."
+        }
+      ]
+    },
+    "how": {
+      "title": "From setup to report",
+      "intro": "An interview takes between 10 and 60 minutes. You choose.",
+      "steps": [
+        {
+          "title": "Tell us about yourself",
+          "text": "Your role, experience and skills decide what you are asked. You can add a resume and check what was read from it."
+        },
+        {
+          "title": "Choose the interview",
+          "text": "Pick the type, length, difficulty, language and the interviewer’s style. Add a job description if you have one."
+        },
+        {
+          "title": "Answer in your own words",
+          "text": "You get one question at a time. The next one depends on what you said. If your connection drops, you carry on where you stopped."
+        },
+        {
+          "title": "Read your report",
+          "text": "See what you covered, what was missing, and a stronger version of each answer."
+        },
+        {
+          "title": "Practise again",
+          "text": "Repeat the same setup, or try a harder one."
+        }
+      ],
+      "scoreTitle": "How scores are worked out",
+      "scoreText": "The AI judges each skill and must quote your answer as evidence. A fixed calculation, not the AI, then adds up the weighted total out of 100. Skills that did not come up are shown as not covered, never as zero.",
+      "start": "Create your account"
+    },
+    "pricing": {
+      "title": "Free while we build",
+      "intro": "There are no paid plans yet, and no card is needed.",
+      "start": "Create your account",
+      "points": [
+        {
+          "title": "What you can use",
+          "text": "Chat interviews, documents and reports, with fair-use limits on how many you can start in a short time."
+        },
+        {
+          "title": "What comes later",
+          "text": "Paid plans are planned. Prices will appear on this page before anyone can be charged."
+        },
+        {
+          "title": "No surprises",
+          "text": "A free account will not turn into a paid one by itself."
+        }
+      ]
+    },
+    "about": {
+      "title": "Interviews are a skill you can practise",
+      "intro": "Most people only practise in the interview that matters. This service gives you a place to try, make mistakes and try again.",
+      "rulesTitle": "What we hold ourselves to",
+      "rules": [
+        {
+          "title": "Honest about AI",
+          "text": "The interviewer is software and says so. Its scores can be wrong, and are never a prediction of being hired."
+        },
+        {
+          "title": "Only your answers count",
+          "text": "No analysis of your face, accent, emotions or background."
+        },
+        {
+          "title": "Knowledge before fluency",
+          "text": "What you know is judged separately from how polished your English is."
+        },
+        {
+          "title": "Nothing invented",
+          "text": "Skills and jobs that are not in your resume are not added to it."
+        }
+      ]
+    },
+    "faq": {
+      "title": "Common questions",
+      "intro": "Short answers about practising, scoring and your data.",
+      "more": "Still unsure? <link>Send us a message</link>.",
+      "items": [
+        {
+          "title": "Is the interviewer a real person?",
+          "text": "No. It is an AI, in every interview."
+        },
+        {
+          "title": "I have never had a job. Can I use this?",
+          "text": "Yes. Choose the student or fresher level. Questions are then about your studies, projects and how you learn."
+        },
+        {
+          "title": "Does the score tell me if I will be selected?",
+          "text": "No. It is practice feedback from an AI. Real interviewers look at many other things."
+        },
+        {
+          "title": "Can I practise in Hindi or Marathi?",
+          "text": "Yes. You can also mix Hindi and English. AI quality can differ between languages."
+        },
+        {
+          "title": "What happens to my resume file?",
+          "text": "It is encrypted, read and then deleted. We keep the details you confirm, until you delete them."
+        },
+        {
+          "title": "Is my interview recorded?",
+          "text": "There is no audio or video recording. Your written answers are saved so that you can read your report."
+        },
+        {
+          "title": "My connection dropped. Is my interview lost?",
+          "text": "No. Open the interview again to continue. Interviews left open for 24 hours are closed and assessed."
+        },
+        {
+          "title": "Can I delete everything?",
+          "text": "Yes. You can delete single interviews and documents, or your whole account in Settings."
+        }
+      ]
+    },
+    "contact": {
+      "title": "Contact us",
+      "intro": "Ask a question or tell us about a problem.",
+      "emailHint": "We reply to this address.",
+      "topic": "Topic",
+      "topics": {
+        "QUESTION": "A question",
+        "PROBLEM": "Something is not working",
+        "BILLING": "Billing",
+        "PRIVACY": "Privacy and my data",
+        "OTHER": "Something else"
+      },
+      "message": "Message",
+      "messageHint": "Please do not include passwords.",
+      "messageError": "Write at least 20 characters.",
+      "send": "Send message",
+      "sent": "Thank you. Your message was received, and we will reply by email."
+    },
+    "legal": {
+      "draft": "Draft. This text has not been reviewed by a lawyer and is not final.",
+      "english": "It is available in English only for now."
+    }
+  },
+  "settings": {
+    "title": "Settings",
+    "account": "Your account",
+    "profile": "Edit profile",
+    "password": {
+      "title": "Password",
+      "intro": "Changing it signs you out on your other devices.",
+      "current": "Current password",
+      "next": "New password",
+      "submit": "Change password",
+      "done": "Your password has been changed."
+    },
+    "ai": {
+      "title": "AI processing",
+      "on": "You have agreed.",
+      "off": "You have not agreed. Interviews and document reading are off.",
+      "withdraw": "Withdraw agreement",
+      "agree": "Agree"
+    },
+    "export": {
+      "title": "Download your data",
+      "text": "A file with your profile, documents, interviews, reports and messages, in JSON format.",
+      "submit": "Download my data"
+    },
+    "delete": {
+      "title": "Delete account",
+      "text": "This removes your profile, documents, interviews and reports. It cannot be undone.",
+      "submit": "Delete my account",
+      "confirm": "Delete your account?",
+      "confirmText": "We will email you a link. Nothing is deleted until you open it and confirm.",
+      "send": "Email me the link",
+      "keep": "Keep my account",
+      "sent": "We sent a link to {email}. It works for 30 minutes.",
+      "finalText": "Your profile, documents, interviews and reports will be deleted now. This cannot be undone.",
+      "final": "Delete everything",
+      "done": "Your account has been deleted.",
+      "expired": "This link has expired or was already used.",
+      "home": "Go to the home page"
+    },
+    "errors": {
+      "tooMany": "Too many attempts. Please try again later.",
+      "password": "The current password is not correct.",
+      "lastAdmin": "You are the only administrator. Make someone else an administrator first.",
+      "generic": "That did not work. Please try again."
     }
   }
 }

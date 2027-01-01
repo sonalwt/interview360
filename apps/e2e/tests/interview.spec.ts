@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 import { check, register } from './helpers';
 
 test('a fresher sets up, interrupts, resumes and finishes a chat interview', async ({ page }, info) => {
-  test.setTimeout(90_000);
+  test.setTimeout(150_000);
   await register(page, `e2e-chat-${info.project.name}-${Date.now()}@example.test`);
   await page.getByLabel('Industry').selectOption({ label: 'Nursing' });
   const roles = page.locator('#jobRoleId');

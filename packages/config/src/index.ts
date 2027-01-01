@@ -30,6 +30,8 @@ const schema = z
     SMTP_HOST: z.string().min(1),
     SMTP_PORT: z.coerce.number().int().min(1).max(65535),
     MAIL_FROM: z.string().min(3),
+    /** Receives a copy of contact form messages. */
+    SUPPORT_EMAIL: z.union([z.literal('').transform(() => undefined), z.email()]).optional(),
     AI_PROVIDER: z.enum(aiProviders).default('simulator'),
     AI_FALLBACKS: z
       .string()
@@ -81,6 +83,7 @@ const schema = z
 
     if (env.NODE_ENV !== 'production') return;
     if (env.AI_PROVIDER === 'simulator') fail('AI_PROVIDER', 'the simulator cannot run in production');
+    if (!env.SUPPORT_EMAIL) fail('SUPPORT_EMAIL', 'contact messages must reach someone in production');
     if (!env.CLAMAV_HOST) fail('CLAMAV_HOST', 'uploads must be scanned for malware in production');
     // Unpaid Gemini terms allow human review of prompts and forbid personal data.
     if (env.GEMINI_API_KEY && env.GEMINI_TIER === 'free') {

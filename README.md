@@ -26,7 +26,8 @@ Then start the app with `pnpm dev` and open http://localhost:3000.
 
 ## Checks
 
-There is no CI pipeline, so run both commands before every push. `verify` scans the dependencies for known
+There is no CI pipeline, so run both commands before every push, one after the other: running them together can
+cause timeouts. `verify` scans the dependencies for known
 vulnerabilities, then runs lint, type checks, tests and the build.
 
 ```sh

@@ -9,7 +9,7 @@ import { Header } from './header';
 import { type Me, useClient, useMe } from './providers';
 import { Button, Notice, Skeleton } from './ui';
 
-const pages = [['/dashboard', 'home'], ['/interviews', 'interviews'], ['/documents', 'documents']] as const;
+const pages = [['/dashboard', 'home'], ['/interviews', 'interviews'], ['/documents', 'documents'], ['/settings', 'settings']] as const;
 
 /** `focus` hides the page links, so nothing leads away from an interview by accident. */
 export function AccountShell({ children, focus = false }: { children: (me: Me) => ReactNode; focus?: boolean }) {
@@ -32,8 +32,8 @@ export function AccountShell({ children, focus = false }: { children: (me: Me) =
       </Header>
       {!focus && me.data?.onboarded !== false && (
         <nav aria-label={t('pages')} className="border-b border-line">
-          <ul className="mx-auto flex max-w-3xl gap-6 px-5">
-            {pages.map(([href, name]) => <li key={href}><Link href={href} aria-current={path === href ? 'page' : undefined} className={cn('inline-flex min-h-11 items-center border-b-2 border-transparent font-medium text-muted hover:text-ink', path.startsWith(href) && 'border-pine text-ink')}>{t(`nav.${name}`)}</Link></li>)}
+          <ul className="mx-auto flex max-w-3xl gap-5 overflow-x-auto px-5 sm:gap-6">
+            {pages.map(([href, name]) => <li key={href}><Link href={href} aria-current={path === href ? 'page' : undefined} className={cn('inline-flex min-h-11 items-center whitespace-nowrap border-b-2 border-transparent font-medium text-muted hover:text-ink', path.startsWith(href) && 'border-pine text-ink')}>{t(`nav.${name}`)}</Link></li>)}
           </ul>
         </nav>
       )}

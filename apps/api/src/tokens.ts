@@ -6,3 +6,4 @@ export const LIMITER = Symbol('LIMITER');
 export const MODEL_PROVIDERS = Symbol('MODEL_PROVIDERS');
 export const JOBS = Symbol('JOBS');
 export const FILES = Symbol('FILES');
+export const MAIL = Symbol('MAIL');

@@ -109,6 +109,7 @@ export function RegisterForm() {
           </label>
           {formState.errors.accepted && <p id="accepted-error" className="mt-1 text-sm font-medium text-danger">{t('errors.adult')}</p>}
         </div>
+        <p className="text-sm text-muted">{t.rich('register.terms', { terms: (chunks) => <Link href="/terms" className="text-pine underline underline-offset-4">{chunks}</Link>, privacy: (chunks) => <Link href="/privacy" className="text-pine underline underline-offset-4">{chunks}</Link> })}</p>
         <Button type="submit" busy={formState.isSubmitting}>{t('register.submit')}</Button>
       </form>
       <GoogleButton />

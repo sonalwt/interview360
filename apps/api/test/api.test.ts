@@ -67,6 +67,7 @@ describe('access control', () => {
       ['POST', `/v1/interviews/${id}/start`], ['POST', `/v1/interviews/${id}/answers`], ['POST', `/v1/interviews/${id}/heartbeat`], ['POST', `/v1/interviews/${id}/end`],
       ['POST', `/v1/interviews/${id}/report/file`], ['GET', `/v1/interviews/${id}/report/file`], ['GET', `/v1/interviews/${id}/report/file/download`],
       ['GET', `/v1/interviews/${id}/report`], ['POST', `/v1/interviews/${id}/evaluate`],
+      ['GET', '/v1/me/export'], ['POST', '/v1/me/deletion'],
       ['GET', '/v1/resumes'], ['POST', '/v1/resumes'], ['GET', `/v1/resumes/${id}`], ['PUT', `/v1/resumes/${id}`], ['DELETE', `/v1/resumes/${id}`],
       ['GET', '/v1/job-descriptions'], ['POST', '/v1/job-descriptions'], ['POST', '/v1/job-descriptions/upload'], ['GET', `/v1/job-descriptions/${id}`], ['DELETE', `/v1/job-descriptions/${id}`],
       ['GET', '/v1/interview-templates'], ['POST', '/v1/interview-templates'], ['DELETE', `/v1/interview-templates/${id}`],
